@@ -240,9 +240,9 @@
             var engine = esc(n.engineVersion ? n.engine + ' ' + n.engineVersion : (n.engine || '-'));
             var title = '<div class="nf-card-head"><span class="nf-card-title">' + chip(n.online ? '在线' : '离线', n.online ? 'nf-online' : 'nf-offline') +
                 ' <span id="nf-title-' + n.id + '">' + esc(n.label) + '</span>' +
-                (CAN_MANAGE ? '<a href="javascript:void(0)" class="nf-hint" title="重命名（直接编辑名称）" onclick="NodeFleet.rename(' + n.id + ')" style="margin-left:6px;"><i class="fa fa-pencil"></i></a>' : '') +
+                (CAN_MANAGE ? '<button class="btn btn-default btn-xs" title="重命名（直接编辑名称）" onclick="NodeFleet.rename(' + n.id + ')" style="margin-left:6px;"><i class="fa fa-pencil"></i></button>' : '') +
                 '</span><span>' +
-                (CAN_MANAGE && n.consoleUrl ? '<a href="' + esc(n.consoleUrl) + '" target="_blank" class="nf-hint" title="打开该节点的管理页面"><i class="fa fa-external-link"></i> 节点面板</a>' : '') +
+                (CAN_MANAGE && n.consoleUrl ? '<a class="btn btn-default btn-xs" href="' + esc(n.consoleUrl) + '" target="_blank" title="打开该节点的管理页面"><i class="fa fa-external-link"></i> 节点面板</a>' : '') +
                 '</span></div>';
             var meta = '<div class="nf-card-meta">' + esc(n.hostname + ':' + n.port) + ' · ' + engine + '</div>';
             var grid = '<div class="nf-grid">' +
