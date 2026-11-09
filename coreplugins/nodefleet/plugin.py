@@ -1,10 +1,13 @@
 import ipaddress
 import json
+import os
 import re
+import shutil
 import socket
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import render
@@ -89,7 +92,31 @@ def cluster_request(url, password, path, method='GET', body=None):
         return (False, str(e))
 
 
+# 服务器文件导入：允许的任务文件扩展名
+IMPORT_ALLOWED_EXT = ('.zip', '.jpg', '.jpeg', '.png', '.tif', '.tiff', '.txt')
+
+
+def serverfiles_root(plugin):
+    """导入根目录：默认 <MEDIA_ROOT>/imports（即包内 data\\media\\imports），可经 GlobalDataStore 覆盖。"""
+    store = plugin.get_global_data_store()
+    root = (store.get_string('import_root') or '').strip() or os.path.join(settings.MEDIA_ROOT, 'imports')
+    return os.path.abspath(root)
+
+
+def safe_relpath(root, rel):
+    """把相对路径安全解析到 root 之下，防目录穿越。越界返回 None。"""
+    if rel is None:
+        return None
+    p = os.path.abspath(os.path.join(root, rel))
+    if p != os.path.abspath(root) and not p.startswith(os.path.abspath(root) + os.sep):
+        return None
+    return p
+
+
 class Plugin(PluginBase):
+    def include_js_files(self):
+        return ['main.js']
+
     def cluster_cfg(self):
         """ClusterODX admin web 地址与密码（存 GlobalDataStore，服务器侧）。"""
         store = self.get_global_data_store()
@@ -509,6 +536,85 @@ class Plugin(PluginBase):
                     failed.append({'node': key, 'error': str(data)})
             return JsonResponse({'success': True, 'added': added, 'skipped': skipped, 'failed': failed})
 
+        @login_required
+        def api_csrf(request):
+            """给插件前端 main.js 提供 CSRF 令牌（同步设置 cookie）。"""
+            from django.middleware.csrf import get_token
+            return JsonResponse({'csrf': get_token(request)})
+
+        @login_required
+        def api_projects(request):
+            from app.models import Project
+            projects = get_objects_for_user(request.user, 'view_project', Project, accept_global_perms=False)
+            return JsonResponse({'projects': [{'id': p.id, 'name': p.name} for p in projects]})
+
+        @login_required
+        def api_serverfiles(request):
+            """列出导入根目录下的子目录与文件（仅限管理员）。?path= 相对路径用于下钻。"""
+            if not can_manage(request.user):
+                return JsonResponse({'error': '仅管理员可浏览服务器文件'}, status=403)
+            plugin = get_plugin_by_name('nodefleet')
+            root = serverfiles_root(plugin)
+            rel = request.GET.get('path', '')
+            target = safe_relpath(root, rel)
+            if target is None:
+                return JsonResponse({'error': '路径越界'}, status=400)
+            if not os.path.isdir(target):
+                return JsonResponse({'error': '目录不存在'}, status=404)
+            dirs, files = [], []
+            try:
+                for name in sorted(os.listdir(target)):
+                    fp = os.path.join(target, name)
+                    if os.path.isdir(fp):
+                        dirs.append(name)
+                    else:
+                        st = os.stat(fp)
+                        files.append({'name': name, 'size': st.st_size,
+                                      'mtime': int(st.st_mtime * 1000)})
+            except OSError as e:
+                return JsonResponse({'error': str(e)}, status=500)
+            cur = rel.replace('\\', '/').strip('/')
+            return JsonResponse({'path': cur, 'dirs': dirs, 'files': files, 'root': root})
+
+        @login_required
+        @require_POST
+        def api_serverfiles_import(request):
+            """把服务器上的文件直接导入为某个项目的任务（文件服务器侧复制，无需上传）。仅管理员。"""
+            if not can_manage(request.user):
+                return JsonResponse({'error': '仅管理员可导入'}, status=403)
+            from app.models import Project, Task
+            plugin = get_plugin_by_name('nodefleet')
+            root = serverfiles_root(plugin)
+            rel = request.POST.get('dir', '')
+            d = safe_relpath(root, rel)
+            if d is None or not os.path.isdir(d):
+                return JsonResponse({'error': '目录不合法或不存在'}, status=400)
+            files = [f for f in request.POST.getlist('files')]
+            files = [f for f in files if safe_relpath(root, os.path.join(rel, f))
+                     and os.path.isfile(os.path.join(d, f))]
+            files = [f for f in files if os.path.splitext(f)[1].lower() in IMPORT_ALLOWED_EXT]
+            if not files:
+                return JsonResponse({'error': '没有可导入的文件（支持 zip/图片/txt）'}, status=400)
+            try:
+                pid = int(request.POST.get('project'))
+            except (TypeError, ValueError):
+                return JsonResponse({'error': '请选择目标项目'}, status=400)
+            project = get_objects_for_user(request.user, 'view_project', Project, accept_global_perms=False).filter(pk=pid).first()
+            if project is None:
+                return JsonResponse({'error': '项目不存在或无权限'}, status=404)
+            name = (request.POST.get('name') or '').strip() or (files[0] if len(files) == 1 else '服务器导入 ×{}'.format(len(files)))
+            task = Task.objects.create(project=project, name=name, auto_processing_node=True, partial=True)
+            dst_dir = task.task_path()
+            os.makedirs(dst_dir, exist_ok=True)
+            for f in files:
+                shutil.copy2(os.path.join(d, f), os.path.join(dst_dir, f))
+            task.partial = False
+            task.images_count = len(task.scan_images())
+            task.update_size()
+            task.save()
+            return JsonResponse({'success': True, 'task_id': str(task.id), 'project': project.pk,
+                                 'images_count': task.images_count})
+
         return [
             MountPoint('$', main),
             MountPoint('api/nodes$', api_nodes),
@@ -522,4 +628,8 @@ class Plugin(PluginBase):
             MountPoint('api/cluster$', api_cluster),
             MountPoint('api/cluster/config$', api_cluster_config),
             MountPoint('api/cluster/sync$', api_cluster_sync),
+            MountPoint('api/projects$', api_projects),
+            MountPoint('api/serverfiles$', api_serverfiles),
+            MountPoint('api/serverfiles/import$', api_serverfiles_import),
+            MountPoint('api/csrf$', api_csrf),
         ]
