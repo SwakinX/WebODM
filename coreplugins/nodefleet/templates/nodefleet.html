@@ -23,8 +23,9 @@
     {% if can_manage %}
     <div class="nf-panel" id="scanPanel">
         <div class="nf-panel-head">
-            <i class="fa fa-search" style="color:#18bc9c;"></i> <b>扫描添加节点</b>
-            <span class="nf-hint">探测网段内运行 NodeODX 的机器（TCP 0.5s 超时，/24 约 4 秒）</span>
+            <i class="fa fa-plus" style="color:#18bc9c;"></i> <b>添加节点</b>
+            <span class="nf-hint">扫描 / 手动登记 · 同一入口自动加入集群</span>
+            <span id="clusterInline" style="margin-left:12px;"></span>
         </div>
         <div class="nf-panel-body">
             <div class="nf-inputrow">
@@ -46,6 +47,24 @@
                     <button class="btn btn-default btn-sm" id="mAddBtn"><i class="fa fa-plus"></i> 添加</button>
                 </div>
             </div>
+        </div>
+    </div>
+    <div class="nf-panel" id="serverFilesPanel">
+        <div class="nf-panel-head">
+            <i class="fa fa-folder-open" style="color:#18bc9c;"></i> <b>服务器文件导入</b>
+            <span class="nf-hint">直接选择服务器磁盘上的数据文件建任务（免上传）· 勾选文件后选择目标项目</span>
+        </div>
+        <div class="nf-panel-body">
+            <div class="nf-inputrow" style="margin-bottom:8px;">
+                <button class="btn btn-default btn-xs" id="sfParent"><i class="fa fa-level-up"></i> 上级</button>
+                <span class="nf-uuid" id="sfPath">/</span>
+                <span style="flex:1;"></span>
+                <span class="nf-hint">目标项目</span>
+                <select id="sfProject" class="nf-input nf-input-sm" style="width:180px;"></select>
+                <button class="btn btn-primary btn-sm" id="sfImport"><i class="fa fa-upload"></i> 导入为任务</button>
+            </div>
+            <div id="sfList"></div>
+            <div class="nf-hint" style="margin-top:6px;">支持 zip / 图片 / txt(GCP)；大文件服务器侧复制，秒级完成。导入目录：<span id="sfRoot" class="nf-uuid"></span></div>
         </div>
     </div>
     {% endif %}
@@ -240,6 +259,7 @@
             var engine = esc(n.engineVersion ? n.engine + ' ' + n.engineVersion : (n.engine || '-'));
             var title = '<div class="nf-card-head"><span class="nf-card-title">' + chip(n.online ? '在线' : '离线', n.online ? 'nf-online' : 'nf-offline') +
                 ' <span id="nf-title-' + n.id + '">' + esc(n.label) + '</span>' +
+                (clusterMembers()[esc(n.hostname + ':' + n.port)] ? ' ' + chip('集群', 'nf-online') : '') +
                 (CAN_MANAGE ? '<button class="btn btn-default btn-xs" title="重命名（直接编辑名称）" onclick="NodeFleet.rename(' + n.id + ')" style="margin-left:6px;"><i class="fa fa-pen"></i></button>' : '') +
                 '</span><span>' +
                 (CAN_MANAGE && n.consoleUrl ? '<a class="btn btn-default btn-xs" href="' + esc(n.consoleUrl) + '" target="_blank" title="打开该节点的管理页面"><i class="fa fa-external-link-alt"></i> 节点面板</a>' : '') +
@@ -328,7 +348,13 @@
         return api('api/cluster').then(function (j) {
             state.cluster = j;
             renderCluster();
+            renderNodes();   // 节点卡片补集群徽章
         }).catch(function () { /* 静默 */ });
+    }
+    function clusterMembers() {
+        var set = {};
+        (state.cluster && state.cluster.reachable ? state.cluster.nodes : []).forEach(function (n) { set[n.name] = true; });
+        return set;
     }
     function settingsForm(url) {
         return '<div class="nf-inputrow">' +
@@ -370,6 +396,46 @@
         el.innerHTML = '<div class="nf-panel"><div class="nf-panel-head">' + head + '</div><div class="nf-panel-body">' + body + '</div></div>';
         var saveBtn = document.getElementById('clusterSaveBtn');
         if (saveBtn) saveBtn.addEventListener('click', NodeFleet.clusterSave);
+        // 添加面板头部的集群状态行（同一入口）
+        var inline = document.getElementById('clusterInline');
+        if (inline) {
+            if (!c.configured) inline.innerHTML = chip('集群未配置', 'nf-queued') + (CAN_MANAGE ? ' <a href="javascript:void(0)" class="nf-hint" onclick="NodeFleet.clusterToggleCfg()">去配置 ↓</a>' : '');
+            else if (c.reachable) inline.innerHTML = chip('集群已连接 · ' + (c.nodes || []).length + ' 个成员', 'nf-online');
+            else inline.innerHTML = chip('集群不可达', 'nf-failed') + (CAN_MANAGE ? ' <a href="javascript:void(0)" class="nf-hint" onclick="NodeFleet.clusterToggleCfg()">去配置 ↓</a>' : '');
+        }
+    }
+
+    /* ---------- 服务器文件导入 ---------- */
+    var sfState = { path: '' };
+    function loadSf(path) {
+        var q = path ? '?path=' + encodeURIComponent(path) : '';
+        api('api/serverfiles' + q).then(function (j) {
+            sfState.path = j.path;
+            document.getElementById('sfPath').textContent = '/' + j.path;
+            document.getElementById('sfRoot').textContent = j.root;
+            var rows = j.dirs.map(function (d) {
+                return '<tr><td><a href="javascript:void(0)" onclick="NodeFleet.sfOpen(\'' + esc(d).replace(/&#39;/g, '&#39;') + '\')"><i class="fa fa-folder" style="color:#f0ad4e;"></i> ' + esc(d) + '</a></td><td></td><td></td></tr>';
+            }).join('');
+            var frows = j.files.map(function (f) {
+                var ext = f.name.substring(f.name.lastIndexOf('.')).toLowerCase();
+                var allowed = ['.zip', '.jpg', '.jpeg', '.png', '.tif', '.tiff', '.txt'].indexOf(ext) >= 0;
+                return '<tr><td>' + (allowed ? '<input type="checkbox" class="sf-file" value="' + esc(f.name) + '"> ' : '') + esc(f.name) + '</td>' +
+                    '<td>' + fmtGB(f.size) + '</td><td>' + fmtTime(f.mtime) + '</td></tr>';
+            }).join('');
+            document.getElementById('sfList').innerHTML =
+                '<table class="nf-table"><thead><tr><th>名称（勾选可导入）</th><th style="width:90px;">大小</th><th style="width:140px;">修改时间</th></tr></thead><tbody>' +
+                (rows + frows || '<tr><td colspan="3" class="nf-hint" style="padding:10px;">目录为空。把数据文件放到服务器导入目录即可在这里看到。</td></tr>') + '</tbody></table>';
+        }).catch(function (e) {
+            document.getElementById('sfList').innerHTML = '<div class="nf-err" style="padding:10px;">' + esc(e.message) + '</div>';
+        });
+    }
+    function loadProjects() {
+        api('api/projects').then(function (j) {
+            var sel = document.getElementById('sfProject');
+            if (sel) sel.innerHTML = j.projects.map(function (p) {
+                return '<option value="' + p.id + '">' + esc(p.name) + '</option>';
+            }).join('');
+        }).catch(function () { });
     }
 
     /* ---------- 任务抽屉 ---------- */
@@ -614,6 +680,41 @@
         clusterToggleCfg: function () {
             state.showCfg = !state.showCfg;
             renderCluster();
+        },
+        sfOpen: function (dir) {
+            var next = sfState.path ? sfState.path + '/' + dir : dir;
+            loadSf(next);
+        },
+        sfParent: function () {
+            if (!sfState.path) return;
+            var parts = sfState.path.split('/');
+            parts.pop();
+            loadSf(parts.join('/'));
+        },
+        sfImport: function () {
+            var boxes = Array.prototype.slice.call(document.querySelectorAll('.sf-file:checked'));
+            if (!boxes.length) { toast('请先勾选要导入的文件', 'err'); return; }
+            var project = document.getElementById('sfProject').value;
+            if (!project) { toast('请选择目标项目', 'err'); return; }
+            var body = boxes.map(function (b) { return 'files=' + encodeURIComponent(b.value); }).join('&') +
+                '&dir=' + encodeURIComponent(sfState.path) + '&project=' + encodeURIComponent(project);
+            var btn = document.getElementById('sfImport');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 导入中…';
+            api('api/serverfiles/import', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: body
+            }).then(function (j) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa fa-upload"></i> 导入为任务';
+                toast('已导入 ' + j.images_count + ' 个文件为任务，正在自动派发处理', 'ok');
+                boxes.forEach(function (b) { b.checked = false; });
+            }).catch(function (e) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa fa-upload"></i> 导入为任务';
+                toast('导入失败：' + e.message, 'err');
+            });
         }
     };
 
@@ -623,6 +724,10 @@
     if (scanBtn) scanBtn.addEventListener('click', NodeFleet.scan);
     var mAddBtn = document.getElementById('mAddBtn');
     if (mAddBtn) mAddBtn.addEventListener('click', NodeFleet.addManual);
+    var sfParentBtn = document.getElementById('sfParent');
+    if (sfParentBtn) sfParentBtn.addEventListener('click', NodeFleet.sfParent);
+    var sfImportBtn = document.getElementById('sfImport');
+    if (sfImportBtn) sfImportBtn.addEventListener('click', NodeFleet.sfImport);
     document.getElementById('drawerClose').addEventListener('click', closeDrawer);
     document.getElementById('taskBackdrop').addEventListener('click', closeDrawer);
 
@@ -645,6 +750,10 @@
     // 2) 秒开 DB 数据 → 3) 后台探测更新（探测成功会写回缓存）
     // 探测时机：首次打开全量一次；之后 30 秒仅静默读 DB（不反复探测），需要时用卡片 ⟳ 单独检测或顶部刷新
     refreshAll();
+    if (CAN_MANAGE) {
+        loadSf('');
+        loadProjects();
+    }
     setInterval(function () { if (!state.probing) loadNodes(false); }, 30000);
 })();
 </script>
