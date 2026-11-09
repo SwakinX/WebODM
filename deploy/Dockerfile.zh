@@ -1,0 +1,26 @@
+FROM webodm/webodm_webapp:latest
+
+# 1) WebODM 的 JavaScriptCatalog 只在 <app>/locale 下查找翻译，
+#    官方镜像把 .po/.mo 放在 /webodm/locale，导致 /jsi18n/ 前端语言目录为空。
+RUN ln -sfn /webodm/locale /webodm/app/locale
+
+# 2) 覆盖为本地维护的简体中文词条（由 WebUI 词条 + 术语表合并补齐）
+COPY locale/zh_Hans/LC_MESSAGES/django.po /webodm/locale/zh_Hans/LC_MESSAGES/django.po
+COPY locale/zh_Hans/LC_MESSAGES/djangojs.po /webodm/locale/zh_Hans/LC_MESSAGES/djangojs.po
+
+# 3) 默认语言设为简体中文（随镜像固化，不需要 bind mount）
+COPY settings_override.py /webodm/webodm/settings_override.py
+
+# 4) 重新编译 zh 翻译，确保 .mo 与 .po 同步
+RUN cd /webodm && python manage.py compilemessages --locale=zh_Hans \
+ && python manage.py compilemessages --locale=zh_Hant
+
+# 5) 参数名/说明包 _()、参数名显示「中文名 (flag)」、用户菜单加语言切换
+COPY patch_lang.py /tmp/patch_lang.py
+RUN python /tmp/patch_lang.py && rm /tmp/patch_lang.py
+
+# 6) 重建前端 bundles（约 15 秒）
+RUN cd /webodm && webpack --mode production
+
+# 7) 把新 bundles 收集到 STATIC_ROOT（/webodm/build/static），否则线上仍引用旧哈希文件
+RUN cd /webodm && python manage.py collectstatic --noinput

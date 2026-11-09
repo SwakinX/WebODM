@@ -1,0 +1,4282 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-10-13 22:29+0000\n"
+"PO-Revision-Date: 2026-05-04 03:09+0000\n"
+"Last-Translator: NtskwK <natsukawa247@outlook.com>\n"
+"Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/"
+"projects/webodm/react-ui/zh_Hans/>\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Weblate 5.17.1\n"
+
+#: app/static/app/js/Console.jsx:152
+#, python-format
+msgid "output truncated at %(count)s lines"
+msgstr "输出在 %(count)s 行被截断"
+
+#: app/static/app/js/Console.jsx:164 app/static/app/js/Console.jsx:172
+#: app/static/app/js/Console.jsx:182
+msgid "Toggle Fullscreen"
+msgstr "切换全屏幕"
+
+#: app/static/app/js/Console.jsx:165 app/static/app/js/Console.jsx:173
+msgid "Exit Fullscreen"
+msgstr "退出全屏"
+
+#: app/static/app/js/Console.jsx:179
+msgid "Download To File"
+msgstr "下载文件"
+
+#: app/static/app/js/Dashboard.jsx:39
+msgid "Name field is required"
+msgstr "名称为必填字段"
+
+#: app/static/app/js/Dashboard.jsx:83
+msgid "Add Project"
+msgstr "新建工程"
+
+#: app/static/app/js/Dashboard.jsx:120
+msgid "Your changes will be lost. Are you sure you want to leave?"
+msgstr "修改将丢弃，确定要离开吗？"
+
+#: app/static/app/js/MapView.jsx:127
+#: app/static/app/js/classes/AssetDownloads.js:46
+#: app/static/app/js/classes/PipelineSteps.js:47
+#: app/static/app/js/components/EditPresetDialog.jsx:95
+#: app/static/app/js/components/ImportExternalPanel.jsx:12
+#: app/static/app/js/components/Map.jsx:133
+msgid "Orthophoto"
+msgstr "正射影像"
+
+#: app/static/app/js/MapView.jsx:132 app/static/app/js/components/Map.jsx:135
+msgid "Thermal"
+msgstr "普通"
+
+#: app/static/app/js/MapView.jsx:132 app/static/app/js/components/Map.jsx:135
+msgid "Plant Health"
+msgstr "植被健康"
+
+#: app/static/app/js/MapView.jsx:137
+#: app/static/app/js/classes/AssetDownloads.js:52
+#: app/static/app/js/components/ImportExternalPanel.jsx:13
+#: app/static/app/js/components/Map.jsx:137
+msgid "Surface Model"
+msgstr "地表模型"
+
+#: app/static/app/js/MapView.jsx:142
+#: app/static/app/js/classes/AssetDownloads.js:50
+#: app/static/app/js/components/ImportExternalPanel.jsx:14
+#: app/static/app/js/components/Map.jsx:139
+msgid "Terrain Model"
+msgstr "地形模型"
+
+#: app/static/app/js/MapView.jsx:155
+msgid "A map is not available for this task or project."
+msgstr "此任务或项目没有可用的地图。"
+
+#: app/static/app/js/ModelView.jsx:42
+msgid "Cannot set initial camera view"
+msgstr "无法设置初始摄影机视图"
+
+#: app/static/app/js/ModelView.jsx:67
+msgid "set initial camera view"
+msgstr "设置初始摄像机视图"
+
+#: app/static/app/js/ModelView.jsx:89 app/static/app/js/components/Map.jsx:606
+msgid "Cameras"
+msgstr "相机"
+
+#: app/static/app/js/ModelView.jsx:114
+msgid "Show Cameras"
+msgstr "显示相机"
+
+#: app/static/app/js/ModelView.jsx:117
+#: app/static/app/js/components/ManageMediaDialog.jsx:560
+#: coreplugins/lightning/public/ShareDialog.jsx:336
+msgid "Size"
+msgstr "尺寸"
+
+#: app/static/app/js/ModelView.jsx:752 app/static/app/js/ModelView.jsx:754
+#, 
+#| msgid "Cannot load media."
+msgid "Cannot load splats renderer"
+msgstr "无法加载溅射渲染器"
+
+msgid "Could not load splats. This task doesn't seem to have a valid splats file."
+msgstr "无法加载溅射模型：该任务似乎没有有效的溅射文件。"
+
+#: app/static/app/js/ModelView.jsx:925
+#: app/static/app/js/classes/AssetDownloads.js:54
+#: app/static/app/js/components/EditPresetDialog.jsx:59
+#: app/static/app/js/components/ImportExternalPanel.jsx:15
+msgid "Point Cloud"
+msgstr "点云"
+
+#: app/static/app/js/ModelView.jsx:932
+#: app/static/app/js/classes/AssetDownloads.js:56
+#: app/static/app/js/components/ImportExternalPanel.jsx:16
+msgid "Textured Model"
+msgstr "纹理模型"
+
+#: app/static/app/js/ModelView.jsx:939
+#: app/static/app/js/classes/AssetDownloads.js:63
+#: app/static/app/js/components/TaskListItem.jsx:866
+msgid "Splats"
+msgstr "溅射模型"
+
+#: app/static/app/js/ModelView.jsx:981
+#, 
+#| msgid "Loading..."
+msgid "Loading splats..."
+msgstr "正在加载溅射模型..."
+
+#: app/static/app/js/ModelView.jsx:981
+msgid "Loading textured model..."
+msgstr "读取纹理模型..."
+
+#: app/static/app/js/PluginBrowser.jsx:57
+msgid "Installed"
+msgstr "已安装"
+
+#: app/static/app/js/PluginBrowser.jsx:61
+#, python-format
+msgid "Requires WebODM %(version)s"
+msgstr "需要 WebODM %(version)s"
+
+#: app/static/app/js/PluginBrowser.jsx:65
+msgid "Update"
+msgstr "更新"
+
+#: app/static/app/js/PluginBrowser.jsx:69
+msgid "Install"
+msgstr "安装"
+
+#: app/static/app/js/PluginBrowser.jsx:80
+#, 
+#| msgid "Imperial"
+msgid "Experimental"
+msgstr "实验性功能"
+
+#: app/static/app/js/PluginBrowser.jsx:81
+#, 
+#| msgid "Duplicate"
+msgid "Deprecated"
+msgstr "已弃用"
+
+#: app/static/app/js/PluginBrowser.jsx:82
+#, python-format
+msgid "by %(author)s"
+msgstr "作者 %(author)s"
+
+#: app/static/app/js/PluginBrowser.jsx:159
+msgid "The plugin repository returned an error:"
+msgstr "插件仓库返回错误："
+
+msgid "The plugin repository returned an invalid response. Please try again later."
+msgstr "插件仓库返回无效响应，请稍后重试。"
+
+msgid "Cannot connect to the plugin repository. Check that this server has internet access and that the connection is not blocked by a firewall or proxy."
+msgstr "无法连接插件仓库。请检查服务器能否访问互联网，以及连接是否被防火墙或代理阻断。"
+
+#: app/static/app/js/PluginBrowser.jsx:187
+#: app/static/app/js/components/SplatsDialog.jsx:452
+#, 
+#| msgid "Downloading…"
+msgid "Downloading..."
+msgstr "正在下载..."
+
+#: app/static/app/js/PluginBrowser.jsx:191
+msgid "The plugin repository returned an error while downloading the plugin:"
+msgstr "下载插件时插件仓库返回错误："
+
+msgid "Cannot download the plugin. The connection to the plugin repository failed or was interrupted."
+msgstr "无法下载插件：与插件仓库的连接失败或中断。"
+
+#: app/static/app/js/PluginBrowser.jsx:199
+#, 
+#| msgid "Restarting..."
+msgid "Installing..."
+msgstr "正在安装..."
+
+#: app/static/app/js/PluginBrowser.jsx:215
+#: app/static/app/js/PluginBrowser.jsx:217
+msgid "WebODM could not install the plugin:"
+msgstr "WebODM 无法安装该插件："
+
+msgid "Cannot send the plugin to WebODM. The connection was interrupted or the server is not responding."
+msgstr "无法将插件发送到 WebODM：连接中断或服务器无响应。"
+
+#: app/static/app/js/PluginBrowser.jsx:253
+msgid "No plugins found."
+msgstr "未找到插件。"
+
+#: app/static/app/js/PluginBrowser.jsx:276
+#: app/static/app/js/components/ErrorMessage.jsx:34
+#: app/static/app/js/components/ImportExternalPanel.jsx:283
+#: app/static/app/js/components/ManageMediaDialog.jsx:599
+#: app/static/app/js/components/NewTaskPanel.jsx:247
+#: app/static/app/js/components/NewTaskPanel.jsx:254
+#: app/static/app/js/components/ProjectListItem.jsx:882
+#: app/static/app/js/components/ProjectListItem.jsx:895
+#: app/static/app/js/components/SplatsDialog.jsx:580
+#: app/static/app/js/components/Toaster.jsx:317
+msgid "Close"
+msgstr "关闭"
+
+#: app/static/app/js/PluginBrowser.jsx:277
+#: app/static/app/js/PluginBrowser.jsx:325
+msgid "Install Plugins"
+msgstr "安装插件"
+
+#: app/static/app/js/PluginBrowser.jsx:287
+#, 
+#| msgid "Search options..."
+msgid "Search plugins"
+msgstr "搜索插件"
+
+#: app/static/app/js/classes/AssetDownloads.js:47
+msgid "Orthophoto (MBTiles)"
+msgstr "正射影像 (MBTiles)"
+
+#: app/static/app/js/classes/AssetDownloads.js:48
+msgid "Orthophoto (Tiles)"
+msgstr "正射影像 (Tiles)"
+
+#: app/static/app/js/classes/AssetDownloads.js:49
+msgid "Orthophoto Cutline"
+msgstr "正射影像切割线"
+
+#: app/static/app/js/classes/AssetDownloads.js:51
+msgid "Terrain Model (Tiles)"
+msgstr "地势模型 (Tiles)"
+
+#: app/static/app/js/classes/AssetDownloads.js:53
+msgid "Surface Model (Tiles)"
+msgstr "地表模型 (Tiles)"
+
+#: app/static/app/js/classes/AssetDownloads.js:55
+msgid "Point Cloud (3D Tiles)"
+msgstr "点云 (3D Tiles)"
+
+#: app/static/app/js/classes/AssetDownloads.js:57
+msgid "Textured Model (3D Tiles)"
+msgstr "纹理模型 (Tiles)"
+
+#: app/static/app/js/classes/AssetDownloads.js:58
+msgid "Textured Model (glTF)"
+msgstr "纹理模型(glTF)"
+
+#: app/static/app/js/classes/AssetDownloads.js:59
+msgid "Camera Parameters"
+msgstr "相机参数"
+
+#: app/static/app/js/classes/AssetDownloads.js:60
+msgid "Camera Shots"
+msgstr "相机镜头"
+
+#: app/static/app/js/classes/AssetDownloads.js:61
+#: app/static/app/js/components/Map.jsx:678
+msgid "Ground Control Points"
+msgstr "地面控制点"
+
+#: app/static/app/js/classes/AssetDownloads.js:62
+msgid "Quality Report"
+msgstr "质量报告"
+
+#: app/static/app/js/classes/AssetDownloads.js:66
+#: coreplugins/lightning/public/ShareDialog.jsx:328
+msgid "All Assets"
+msgstr "所有资产"
+
+#: app/static/app/js/classes/Gcp.js:18
+#, python-format
+msgid "Invalid CRS: %(line)s"
+msgstr "无效的CRS： %(line)s"
+
+#: app/static/app/js/classes/Gcp.js:34 app/static/app/js/classes/Gcp.js:38
+#, python-format
+msgid "Invalid line %(num)s: %(line)s"
+msgstr "无效行 %(num)s: %(line)s"
+
+#: app/static/app/js/classes/Gcp.js:44
+msgid "Empty GCP file"
+msgstr "空GCP文件"
+
+#: app/static/app/js/classes/OverlayColors.js:5
+#: coreplugins/annotate/public/markers.js:6
+msgid "Blue"
+msgstr "蓝色"
+
+#: app/static/app/js/classes/OverlayColors.js:9
+#: coreplugins/annotate/public/markers.js:10
+msgid "Red"
+msgstr "红色"
+
+#: app/static/app/js/classes/OverlayColors.js:13
+#: coreplugins/annotate/public/markers.js:14
+msgid "Green"
+msgstr "绿色"
+
+#: app/static/app/js/classes/OverlayColors.js:17
+#: coreplugins/annotate/public/markers.js:18
+msgid "Yellow"
+msgstr "黄色"
+
+#: app/static/app/js/classes/OverlayColors.js:21
+#: coreplugins/annotate/public/markers.js:22
+msgid "Pink"
+msgstr "粉色"
+
+#: app/static/app/js/classes/OverlayColors.js:25
+#: coreplugins/annotate/public/markers.js:26
+msgid "Orange"
+msgstr "橙色"
+
+#: app/static/app/js/classes/OverlayColors.js:29
+#: coreplugins/annotate/public/markers.js:30
+msgid "Gray"
+msgstr "灰色"
+
+#: app/static/app/js/classes/OverlayLayer.js:14
+#, python-format
+#| msgid "%(file)s is bigger than 5 MB."
+msgid "%(file)s is bigger than %(size)s MB."
+msgstr "%(file)s 大于 %(size)s MB。"
+
+#: app/static/app/js/classes/OverlayLayer.js:23
+#, python-format
+msgid "Not a proper JSON file: %(file)s"
+msgstr "不合法的JSON文件：%(file)s"
+
+#: app/static/app/js/classes/PendingActions.js:12
+msgid "Canceling..."
+msgstr "取消中..."
+
+#: app/static/app/js/classes/PendingActions.js:15
+#: app/static/app/js/components/FormDialog.jsx:177
+msgid "Deleting..."
+msgstr "删除中..."
+
+#: app/static/app/js/classes/PendingActions.js:18
+msgid "Restarting..."
+msgstr "重启中..."
+
+#: app/static/app/js/classes/PendingActions.js:21
+msgid "Resizing images..."
+msgstr "图片大小调整中..."
+
+#: app/static/app/js/classes/PendingActions.js:24
+#: app/static/app/js/components/Map.jsx:1742
+msgid "Importing..."
+msgstr "导入中..."
+
+#: app/static/app/js/classes/PendingActions.js:27
+msgid "Compacting..."
+msgstr "压缩中..."
+
+#: app/static/app/js/classes/PipelineSteps.js:7
+msgid "Load Dataset"
+msgstr "导入数据集"
+
+#: app/static/app/js/classes/PipelineSteps.js:12
+#: app/static/app/js/components/EditPresetDialog.jsx:48
+msgid "Structure From Motion"
+msgstr "运动中还原结构"
+
+#: app/static/app/js/classes/PipelineSteps.js:17
+msgid "Multi View Stereo"
+msgstr "多视图立体匹配"
+
+#: app/static/app/js/classes/PipelineSteps.js:22
+msgid "Point Filtering"
+msgstr "点过滤"
+
+#: app/static/app/js/classes/PipelineSteps.js:27
+#: app/static/app/js/components/EditPresetDialog.jsx:69
+msgid "Meshing"
+msgstr "网格化"
+
+#: app/static/app/js/classes/PipelineSteps.js:32
+#: app/static/app/js/components/EditPresetDialog.jsx:77
+msgid "Texturing"
+msgstr "纹理映射"
+
+#: app/static/app/js/classes/PipelineSteps.js:37
+#: app/static/app/js/components/EditPresetDialog.jsx:54
+msgid "Georeferencing"
+msgstr "地理配准"
+
+#: app/static/app/js/classes/PipelineSteps.js:42
+msgid "DEM"
+msgstr "DEM"
+
+#: app/static/app/js/classes/PipelineSteps.js:52
+#: app/static/app/js/components/TaskListItem.jsx:571
+#: app/static/app/js/components/TaskListItem.jsx:573
+msgid "Report"
+msgstr "报告"
+
+#: app/static/app/js/classes/PipelineSteps.js:57
+msgid "Postprocess"
+msgstr "后处理"
+
+#: app/static/app/js/classes/ResizeModes.js:4
+msgid "No"
+msgstr "不"
+
+#: app/static/app/js/classes/ResizeModes.js:5
+msgid "Yes"
+msgstr "是"
+
+#: app/static/app/js/classes/StatusCodes.js:11
+msgid "Queued"
+msgstr "已入队"
+
+#: app/static/app/js/classes/StatusCodes.js:15
+#: app/static/app/js/components/Toaster.jsx:19
+msgid "Processing"
+msgstr "处理节点"
+
+#: app/static/app/js/classes/StatusCodes.js:19
+msgid "Failed"
+msgstr "失败"
+
+#: app/static/app/js/classes/StatusCodes.js:23
+msgid "Completed"
+msgstr "已完成"
+
+#: app/static/app/js/classes/StatusCodes.js:27
+msgid "Canceled"
+msgstr "已取消"
+
+#: app/static/app/js/classes/Units.js:15 app/static/app/js/classes/Units.js:22
+#: coreplugins/measure/public/app.jsx:36
+msgid "Acres"
+msgstr "英亩"
+
+#: app/static/app/js/classes/Units.js:29 app/static/app/js/classes/Units.js:36
+#: app/static/app/js/components/ExportAssetPanel.jsx:215
+#: coreplugins/measure/public/app.jsx:37
+msgid "Feet"
+msgstr "英尺"
+
+#: app/static/app/js/classes/Units.js:43
+msgid "Inches"
+msgstr "英寸"
+
+#: app/static/app/js/classes/Units.js:50 coreplugins/measure/public/app.jsx:39
+msgid "Hectares"
+msgstr "公顷"
+
+#: app/static/app/js/classes/Units.js:57
+#: app/static/app/js/components/ExportAssetPanel.jsx:214
+#: coreplugins/measure/public/app.jsx:40
+msgid "Meters"
+msgstr "米"
+
+#: app/static/app/js/classes/Units.js:64 coreplugins/measure/public/app.jsx:38
+msgid "Kilometers"
+msgstr "公里"
+
+#: app/static/app/js/classes/Units.js:71
+msgid "Centimeters"
+msgstr "厘米"
+
+#: app/static/app/js/classes/Units.js:78 app/static/app/js/classes/Units.js:85
+#: coreplugins/measure/public/app.jsx:41
+msgid "Miles"
+msgstr "英里"
+
+#: app/static/app/js/classes/Units.js:92 app/static/app/js/classes/Units.js:99
+msgid "Square Feet"
+msgstr "平方英尺"
+
+#: app/static/app/js/classes/Units.js:106
+msgid "Square Meters"
+msgstr "平方米"
+
+#: app/static/app/js/classes/Units.js:113
+msgid "Square Kilometers"
+msgstr "平方公里"
+
+#: app/static/app/js/classes/Units.js:120
+#: app/static/app/js/classes/Units.js:127
+msgid "Square Miles"
+msgstr "平方英里"
+
+#: app/static/app/js/classes/Units.js:134
+msgid "Cubic Meters"
+msgstr "立方米"
+
+#: app/static/app/js/classes/Units.js:141
+#: app/static/app/js/classes/Units.js:148
+msgid "Cubic Yards"
+msgstr "立方码（Cubic Yards）"
+
+#: app/static/app/js/classes/Units.js:158
+msgid "Celsius"
+msgstr "摄氏度"
+
+#: app/static/app/js/classes/Units.js:168
+msgid "Fahrenheit"
+msgstr "华氏度"
+
+#: app/static/app/js/classes/Units.js:286
+msgid "Metric"
+msgstr "度量"
+
+#: app/static/app/js/classes/Units.js:321
+msgid "Imperial"
+msgstr "英制"
+
+#: app/static/app/js/classes/Units.js:385
+msgid "Imperial (US)"
+msgstr "英制(美国)"
+
+#: app/static/app/js/components/AssetDownloadButtons.jsx:79
+#: app/static/app/js/components/ExportAssetDialog.jsx:41
+#: app/static/app/js/components/MapPreview.jsx:460
+#: coreplugins/annotate/public/ExportAnnotationsDialog.jsx:94
+#: coreplugins/objdetect/public/ObjDetectPanel.jsx:208
+msgid "Download"
+msgstr "下载"
+
+#: app/static/app/js/components/AssetDownloadButtons.jsx:111
+msgid "Backup"
+msgstr "备份"
+
+#: app/static/app/js/components/CropButton.jsx:16
+msgid "Crop"
+msgstr "农作物"
+
+#: app/static/app/js/components/EditPermissionsPanel.jsx:63
+msgid "Cannot load permissions."
+msgstr "无法加载权限。"
+
+#: app/static/app/js/components/EditPermissionsPanel.jsx:194
+msgid "Read/Write"
+msgstr "读/写"
+
+#: app/static/app/js/components/EditPermissionsPanel.jsx:195
+msgid "Read"
+msgstr "读"
+
+#: app/static/app/js/components/EditPermissionsPanel.jsx:196
+msgid "No Access"
+msgstr "没有访问"
+
+#: app/static/app/js/components/EditPermissionsPanel.jsx:278
+msgid "Group name"
+msgstr "分组名称"
+
+#: app/static/app/js/components/EditPermissionsPanel.jsx:283
+msgid "Username"
+msgstr "用户名"
+
+#: app/static/app/js/components/EditPermissionsPanel.jsx:320
+msgid "Permissions"
+msgstr "权限"
+
+#: app/static/app/js/components/EditPermissionsPanel.jsx:327
+msgid "Add user"
+msgstr "添加用户"
+
+#: app/static/app/js/components/EditPermissionsPanel.jsx:328
+msgid "Add group"
+msgstr "新建分组"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:21
+msgid "Input & Preprocessing"
+msgstr "输入和预处理"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:24
+msgid "Camera Configuration"
+msgstr "相机配置"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:25
+msgid "Masking"
+msgstr "遮罩"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:26
+msgid "Multispectral"
+msgstr "多光谱"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:27
+msgid "Video Input"
+msgstr "视频输入"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:32
+msgid "Bounds & Cropping"
+msgstr "边界和裁剪"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:35
+msgid "Boundary"
+msgstr "边界"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:40
+msgid "Coordinate Reference System"
+msgstr "坐标参考系（CRS）"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:43
+#: app/static/app/js/components/EditTaskForm.jsx:625
+#: app/static/app/js/components/SplatsDialog.jsx:454
+msgid "Options"
+msgstr "选项"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:51
+msgid "Feature Extraction"
+msgstr "特征提取"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:52
+msgid "Feature Matching"
+msgstr "特征匹配"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:53
+msgid "Reconstruction"
+msgstr "重建"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:62
+msgid "Generation"
+msgstr "生成"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:63
+msgid "Filtering"
+msgstr "过滤"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:64
+msgid "Post-Processing"
+msgstr "后处理"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:72
+msgid "Mesh Generation"
+msgstr "生成网格模型（Mesh）"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:80
+msgid "Texture Options"
+msgstr "材质选项"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:85
+msgid "Digital Elevation Models"
+msgstr "DEM"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:88
+msgid "Outputs"
+msgstr "输出"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:89
+msgid "Resolution & Sampling"
+msgstr "分辨率和采样"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:90
+msgid "Ground Classification (SMRF)"
+msgstr "地面分类（SMRF）"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:98
+msgid "Orthophoto Options"
+msgstr "正射影像选项"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:103
+msgid "Tiles"
+msgstr "瓦片"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:106
+msgid "Tiles Options"
+msgstr "瓦片选项"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:111
+msgid "System & Pipeline Control"
+msgstr "系统和管线控制"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:114
+msgid "Performance"
+msgstr "性能"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:115
+msgid "Pipeline Control"
+msgstr "管线控制"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:120
+msgid "Split/Merge"
+msgstr "裁剪/合并"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:123
+msgid "Splitting"
+msgstr "裁剪"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:124
+msgid "Merging"
+msgstr "合并"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:471
+msgid "Other Options"
+msgstr "其它选项"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:508
+#: app/static/app/js/components/EditTaskForm.jsx:571
+msgid "Edit Task Options"
+msgstr "编辑任务选项"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:515
+#: app/static/app/js/components/EditProjectDialog.jsx:169
+#: app/static/app/js/components/EditTaskForm.jsx:656
+#: app/static/app/js/components/Paginator.jsx:29
+#: app/static/app/js/components/ProjectListItem.jsx:62
+#: coreplugins/annotate/public/Popup.jsx:779
+#: coreplugins/annotate/public/Popup.jsx:786
+#: coreplugins/annotate/public/Popup.jsx:812
+msgid "Name"
+msgstr "名字"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:522
+#: app/static/app/js/components/Paginator.jsx:136
+msgid "Search"
+msgstr "查找"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:525
+msgid "Flat View"
+msgstr "俯视图"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:525
+msgid "Grouped View"
+msgstr "分组视图"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:529
+msgid "Expand"
+msgstr "扩大"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:529
+msgid "Collapse"
+msgstr "折叠"
+
+#: app/static/app/js/components/EditPresetDialog.jsx:539
+msgid "Search options..."
+msgstr "搜索选项..."
+
+#: app/static/app/js/components/EditProjectDialog.jsx:16
+msgid "New Project"
+msgstr "新建项目"
+
+#: app/static/app/js/components/EditProjectDialog.jsx:17
+msgid "Create Project"
+msgstr "创建项目"
+
+#: app/static/app/js/components/EditProjectDialog.jsx:18
+msgid "Creating project..."
+msgstr "项目创建中..."
+
+#: app/static/app/js/components/EditProjectDialog.jsx:125
+#: app/static/app/js/components/EditProjectDialog.jsx:131
+#: app/static/app/js/components/TaskListItem.jsx:237
+#: app/static/app/js/components/TaskListItem.jsx:245
+msgid "Cannot complete operation."
+msgstr "无法完成操作。"
+
+#: app/static/app/js/components/EditProjectDialog.jsx:153
+#: app/static/app/js/components/EditTaskForm.jsx:604
+#: app/static/app/js/components/Paginator.jsx:32
+#: app/static/app/js/components/ProjectListItem.jsx:65
+msgid "Tags"
+msgstr "标签"
+
+#: app/static/app/js/components/EditProjectDialog.jsx:165
+#: app/static/app/js/components/EditTaskForm.jsx:585
+#: app/static/app/js/components/TaskListItem.jsx:873
+msgid "Duplicate"
+msgstr "复制"
+
+#: app/static/app/js/components/EditProjectDialog.jsx:172
+#: app/static/app/js/components/EditTaskForm.jsx:667
+msgid "Add tags"
+msgstr "添加标签"
+
+#: app/static/app/js/components/EditProjectDialog.jsx:179
+msgid "Description (optional)"
+msgstr "描述（可选）"
+
+#: app/static/app/js/components/EditTaskForm.jsx:115
+msgid ""
+"Could not load list of processing nodes. Are you connected to the internet?"
+msgstr "不能加载处理节点列表。您要连接到互联网吗？"
+
+#: app/static/app/js/components/EditTaskForm.jsx:123
+msgid "We tried to reach:"
+msgstr "我们试图达成："
+
+#: app/static/app/js/components/EditTaskForm.jsx:124
+msgid "There are no usable processing nodes."
+msgstr "暂无可用的处理节点。"
+
+#: app/static/app/js/components/EditTaskForm.jsx:124
+msgid ""
+"Make sure that at least one processing node is reachable and that you have "
+"granted the current user sufficient permissions to view the processing node "
+"(by going to Administration -- Processing Nodes -- Select Node -- Object "
+"Permissions -- Add User/Group and check CAN VIEW PROCESSING NODE). If you "
+"are bringing a node back online, it will take about 30 seconds for WebODM to "
+"recognize it."
+msgstr ""
+"确保至少有一个处理节点是可访问的，并且您已授予当前用户有足够的权限来查看处理"
+"节点（通过转到管理--处理节点--选择节点--对象权限--添加用户/组并选中可查看处理"
+"节点）。如果要使节点重新联机，WebODM需要大约30秒才能识别它。"
+
+#: app/static/app/js/components/EditTaskForm.jsx:223
+msgid "Could not load list of presets. Are you connected to the internet?"
+msgstr "无法加载预设列表。你是否连接到了互联网？"
+
+#: app/static/app/js/components/EditTaskForm.jsx:232
+#: app/static/app/js/components/EditTaskForm.jsx:423
+#: app/static/app/js/components/ExportAssetPanel.jsx:240
+#: app/static/app/js/components/ExportAssetPanel.jsx:241
+#: app/static/app/js/components/Map.jsx:812
+#: app/static/app/js/components/MapPreview.jsx:133
+#: coreplugins/annotate/public/Popup.jsx:772
+#: coreplugins/contours/public/ContoursPanel.jsx:322
+#: coreplugins/contours/public/ContoursPanel.jsx:349
+#: coreplugins/contours/public/ContoursPanel.jsx:369
+msgid "Custom"
+msgstr "自定义"
+
+#: app/static/app/js/components/EditTaskForm.jsx:239
+#: app/static/app/js/components/EditTaskForm.jsx:391
+msgid "Default"
+msgstr "默认"
+
+#: app/static/app/js/components/EditTaskForm.jsx:476
+msgid "My Preset"
+msgstr "我的预设"
+
+#: app/static/app/js/components/EditTaskForm.jsx:476
+#, python-format
+msgid "Copy of %(preset)s"
+msgstr "复制%(preset)s"
+
+#: app/static/app/js/components/EditTaskForm.jsx:499
+msgid "Could not duplicate the preset. Please try to refresh the page."
+msgstr "无法复制该预置项。请尝试刷新页面。"
+
+#: app/static/app/js/components/EditTaskForm.jsx:508
+msgid ""
+"System presets can only be removed by a staff member from the Administration "
+"panel."
+msgstr "系统预设只能由工作人员从管理面板上删除。"
+
+#: app/static/app/js/components/EditTaskForm.jsx:512
+#, python-format
+msgid "Are you sure you want to delete \"%(preset)s\"?"
+msgstr "你确定要删除\"%(preset)s\"吗？"
+
+#: app/static/app/js/components/EditTaskForm.jsx:525
+msgid "Could not delete the preset. Please try to refresh the page."
+msgstr "无法删除预设。请尝试刷新页面。"
+
+#: app/static/app/js/components/EditTaskForm.jsx:549
+msgid "Retry"
+msgstr "重试"
+
+#: app/static/app/js/components/EditTaskForm.jsx:572
+#: app/static/app/js/components/EditTaskForm.jsx:579
+#: app/static/app/js/components/ManageMediaDialog.jsx:496
+#: app/static/app/js/components/ProjectListItem.jsx:866
+#: app/static/app/js/components/TaskListItem.jsx:614
+#: app/static/app/js/components/TaskListItem.jsx:859
+#: coreplugins/annotate/public/Popup.jsx:829
+msgid "Edit"
+msgstr "编辑"
+
+#: app/static/app/js/components/EditTaskForm.jsx:589
+#: app/static/app/js/components/EditTaskPanel.jsx:82
+#: app/static/app/js/components/FormDialog.jsx:11
+#: coreplugins/annotate/public/Popup.jsx:1007
+msgid "Save"
+msgstr "保存"
+
+#: app/static/app/js/components/EditTaskForm.jsx:593
+#: app/static/app/js/components/FormDialog.jsx:180
+#: app/static/app/js/components/LayersControlAnnotations.jsx:73
+#: app/static/app/js/components/LayersControlAnnotations.jsx:151
+#: app/static/app/js/components/LayersControlOverlays.jsx:121
+#: app/static/app/js/components/LayersControlOverlays.jsx:219
+#: app/static/app/js/components/ManageMediaDialog.jsx:544
+#: app/static/app/js/components/ManageMediaDialog.jsx:582
+#: app/static/app/js/components/MapPreview.jsx:194
+#: app/static/app/js/components/ProjectListItem.jsx:872
+#: app/static/app/js/components/TaskListItem.jsx:580
+#: app/static/app/js/components/TaskListItem.jsx:890
+#: coreplugins/annotate/public/Popup.jsx:1006
+#: coreplugins/measure/public/app.jsx:35
+msgid "Delete"
+msgstr "删除"
+
+#: app/static/app/js/components/EditTaskForm.jsx:615
+#: coreplugins/lightning/public/Dashboard.jsx:198
+msgid "Processing Node"
+msgstr "处理节点"
+
+#: app/static/app/js/components/EditTaskForm.jsx:649
+msgid "Loading processing nodes and presets..."
+msgstr "加载处理节点和预设..."
+
+#: app/static/app/js/components/EditTaskPanel.jsx:56
+msgid "Could not update task information. Please try again."
+msgstr "无法更新任务信息。请再试一次。"
+
+#: app/static/app/js/components/EditTaskPanel.jsx:75
+#: app/static/app/js/components/FormDialog.jsx:207
+#: app/static/app/js/components/ManageMediaDialog.jsx:421
+#: app/static/app/js/components/NewTaskPanel.jsx:266
+#: app/static/app/js/components/NewTaskPanel.jsx:351
+#: app/static/app/js/components/SplatsDialog.jsx:536
+#: app/static/app/js/components/TaskListItem.jsx:590
+#: app/static/app/js/components/TaskListItem.jsx:854
+#: coreplugins/measure/public/app.jsx:34
+msgid "Cancel"
+msgstr "取消"
+
+#: app/static/app/js/components/EditTaskPanel.jsx:79
+msgid "Saving..."
+msgstr "保存中..."
+
+#: app/static/app/js/components/ExportAssetDialog.jsx:40
+#: coreplugins/annotate/public/ExportAnnotationsDialog.jsx:93
+msgid "Downloading…"
+msgstr "下载中……"
+
+#: app/static/app/js/components/ExportAssetPanel.jsx:185
+#: app/static/app/js/components/ImportTaskPanel.jsx:141
+#: app/static/app/js/components/LayersControlLayer.jsx:358
+#: app/static/app/js/components/ProjectList.jsx:75
+#: coreplugins/annotate/public/ExportAnnotationsDialog.jsx:72
+#, python-format
+msgid "Invalid JSON response: %(error)s"
+msgstr "非法JSON答复：%(error)s"
+
+#: app/static/app/js/components/ExportAssetPanel.jsx:234
+#: app/static/app/js/components/TaskListItem.jsx:720
+msgid "CRS:"
+msgstr "坐标参考系统（CRS）："
+
+#: app/static/app/js/components/ExportAssetPanel.jsx:238
+#: coreplugins/contours/public/ContoursPanel.jsx:367
+msgid "Lat/Lon"
+msgstr "纬度/经度"
+
+#: app/static/app/js/components/ExportAssetPanel.jsx:239
+#: coreplugins/contours/public/ContoursPanel.jsx:368
+msgid "Web Mercator"
+msgstr "Web 墨卡托"
+
+#: app/static/app/js/components/ExportAssetPanel.jsx:266
+msgid "Format:"
+msgstr "格式:"
+
+#: app/static/app/js/components/ExportAssetPanel.jsx:274
+#, python-format
+msgid "Resample (%(unit)s):"
+msgstr "重采样 (%(unit)s)："
+
+#: app/static/app/js/components/ExportAssetPanel.jsx:282
+msgid "Export:"
+msgstr "输出："
+
+#: app/static/app/js/components/ExportAssetPanel.jsx:287
+msgid "Exporting..."
+msgstr "导入中..."
+
+#: app/static/app/js/components/FormDialog.jsx:10
+msgid "Title"
+msgstr "标题"
+
+#: app/static/app/js/components/FormDialog.jsx:12
+msgid "Saving…"
+msgstr "保存中…"
+
+#: app/static/app/js/components/FormDialog.jsx:14
+msgid "Are you sure?"
+msgstr "你确定吗？"
+
+#: app/static/app/js/components/FormDialog.jsx:138
+msgid "Could not apply changes"
+msgstr "无法应用更改"
+
+#: app/static/app/js/components/FormDialog.jsx:159
+#: app/static/app/js/components/ProjectListItem.jsx:560
+msgid "Could not delete item"
+msgstr "无法删除该项"
+
+#: app/static/app/js/components/GCPPopup.jsx:81
+#: app/static/app/js/components/ImagePopup.jsx:94
+#: app/static/app/js/components/MediaView.jsx:69
+#: coreplugins/annotate/public/Popup.jsx:690
+msgid "Image missing"
+msgstr "图像缺失"
+
+#: app/static/app/js/components/GCPPopup.jsx:175
+msgid "Horizontal error:"
+msgstr "水平误差："
+
+#: app/static/app/js/components/GCPPopup.jsx:175
+#: app/static/app/js/components/GCPPopup.jsx:178
+msgid "(meters)"
+msgstr "（米）"
+
+#: app/static/app/js/components/GCPPopup.jsx:178
+msgid "Vertical error:"
+msgstr "垂直误差："
+
+#: app/static/app/js/components/Histogram.jsx:353
+msgid "Min:"
+msgstr "最小值："
+
+#: app/static/app/js/components/Histogram.jsx:354
+msgid "Max:"
+msgstr "最大值："
+
+#: app/static/app/js/components/ImagePopup.jsx:254
+msgid "Altitude"
+msgstr "高度"
+
+#: app/static/app/js/components/ImagePopup.jsx:262
+msgid "Download Image"
+msgstr "下载图片"
+
+#: app/static/app/js/components/ImportExternalPanel.jsx:114
+msgid ""
+"Upload failed after multiple retries. Please check your connection and try "
+"again."
+msgstr "多次重试后上传失败。请检查连接后再试。"
+
+#: app/static/app/js/components/ImportExternalPanel.jsx:206
+msgid "Failed to complete upload. Try again later."
+msgstr "上传失败。请稍后再试。"
+
+#: app/static/app/js/components/ImportExternalPanel.jsx:216
+msgid "Select at least one file to upload."
+msgstr "至少选择一个文件上传。"
+
+#: app/static/app/js/components/ImportExternalPanel.jsx:223
+msgid "A textured model requires also a point cloud to be properly displayed."
+msgstr "纹理模型还需要点云才能正确显示。"
+
+#: app/static/app/js/components/ImportExternalPanel.jsx:247
+msgid "Failed to initialize upload. Try again later."
+msgstr "初始化上传失败。请稍后重试。"
+
+#: app/static/app/js/components/ImportExternalPanel.jsx:286
+msgid "Import External Data"
+msgstr "导入外部数据"
+
+#: app/static/app/js/components/ImportExternalPanel.jsx:287
+msgid "Select files. At least one file is required."
+msgstr "选择文件。至少需要一个文件。"
+
+#: app/static/app/js/components/ImportExternalPanel.jsx:307
+msgid "Remove"
+msgstr "移除"
+
+#: app/static/app/js/components/ImportExternalPanel.jsx:323
+#: app/static/app/js/components/ImportTaskPanel.jsx:201
+msgid "Cancel Upload"
+msgstr "取消上传"
+
+#: app/static/app/js/components/ImportExternalPanel.jsx:333
+msgid "Upload"
+msgstr "上传"
+
+#: app/static/app/js/components/ImportTaskPanel.jsx:65
+msgid "Cannot upload file. Check your internet connection and try again."
+msgstr "无法上传文件。请检查您的网络连接，然后再试一次。"
+
+#: app/static/app/js/components/ImportTaskPanel.jsx:94
+#, python-format
+msgid "Invalid response from server: %(error)s"
+msgstr "效的服务器应答：%(error)s"
+
+#: app/static/app/js/components/ImportTaskPanel.jsx:97
+msgid "An error occured while uploading the file. Please try again."
+msgstr "上传文件时发生了错误。请再试一次。"
+
+#: app/static/app/js/components/ImportTaskPanel.jsx:145
+msgid "Cannot import from URL. Check your internet connection."
+msgstr "无法从URL导入。检查你的网络连接。"
+
+#: app/static/app/js/components/ImportTaskPanel.jsx:166
+msgid "Import Assets or Backups"
+msgstr "导入资产或备份"
+
+#: app/static/app/js/components/ImportTaskPanel.jsx:167
+#, python-format
+msgid ""
+"You can import .zip files that have been exported from existing tasks via "
+"Download %(arrow)s All Assets | Backup."
+msgstr ""
+"您可以导入从现有任务导出的.zip文件。这些文件是通过下载资源 %(arrow)s 所有资源"
+"或备份。"
+
+#: app/static/app/js/components/ImportTaskPanel.jsx:174
+msgid "Upload a File"
+msgstr "上传文件"
+
+#: app/static/app/js/components/ImportTaskPanel.jsx:182
+msgid "Import From URL"
+msgstr "从URL导入"
+
+#: app/static/app/js/components/ImportTaskPanel.jsx:191
+#: app/static/app/js/components/Map.jsx:1741
+#: app/static/app/js/components/ProjectListItem.jsx:776
+msgid "Import"
+msgstr "导入"
+
+#: app/static/app/js/components/LayersControl.jsx:40
+#: app/static/app/js/components/LayersControlPanel.jsx:145
+msgid "Layers"
+msgstr "图层"
+
+#: app/static/app/js/components/LayersControlAnnotations.jsx:61
+#: app/static/app/js/components/LayersControlAnnotations.jsx:134
+#: app/static/app/js/components/LayersControlOverlays.jsx:108
+#: app/static/app/js/components/LayersControlOverlays.jsx:184
+#: coreplugins/annotate/public/Popup.jsx:675
+msgid "Are you sure you want to delete this?"
+msgstr "你确定要删除吗？"
+
+#: app/static/app/js/components/LayersControlAnnotations.jsx:149
+#: app/static/app/js/translations/potree_autogenerated.js:8
+msgid "Annotations"
+msgstr "标注"
+
+#: app/static/app/js/components/LayersControlAnnotations.jsx:150
+#: coreplugins/annotate/public/Popup.jsx:1003
+#: coreplugins/annotate/public/Toolbox.jsx:982
+#: coreplugins/measure/public/MeasurePopup.jsx:201
+msgid "Export to GeoJSON"
+msgstr "导出GeoJSON"
+
+#: app/static/app/js/components/LayersControlLayer.jsx:393
+msgid "Side By Side"
+msgstr "并排"
+
+#: app/static/app/js/components/LayersControlLayer.jsx:393
+msgid "Zoom To"
+msgstr "放大"
+
+#: app/static/app/js/components/LayersControlLayer.jsx:412
+msgid "Algorithm:"
+msgstr "算法："
+
+#: app/static/app/js/components/LayersControlLayer.jsx:424
+msgid "Bands:"
+msgstr "波段："
+
+#: app/static/app/js/components/LayersControlLayer.jsx:429
+#: app/static/app/js/components/NewTaskPanel.jsx:296
+msgid "Automatic"
+msgstr "自动"
+
+#: app/static/app/js/components/LayersControlLayer.jsx:433
+#, python-format
+msgid "Not every band for %(name)s could be automatically identified."
+msgstr "无法自动识别波段 %(name)s。"
+
+#: app/static/app/js/components/LayersControlLayer.jsx:433
+msgid "Your sensor might not have the proper bands for using this algorithm."
+msgstr "你的传感器可能没有合适的波段来支持这个算法。"
+
+#: app/static/app/js/components/LayersControlLayer.jsx:440
+msgid "Color:"
+msgstr "颜色："
+
+#: app/static/app/js/components/LayersControlLayer.jsx:452
+msgid "Shading:"
+msgstr "渲染："
+
+#: app/static/app/js/components/LayersControlLayer.jsx:455
+#: app/static/app/js/components/Map.jsx:813
+#: app/static/app/js/components/MapPreview.jsx:134
+#: coreplugins/annotate/public/Popup.jsx:780
+#: coreplugins/annotate/public/Popup.jsx:787
+msgid "None"
+msgstr "无"
+
+#: app/static/app/js/components/LayersControlLayer.jsx:456
+#: coreplugins/contours/public/ContoursPanel.jsx:291
+msgid "Normal"
+msgstr "普通的"
+
+#: app/static/app/js/components/LayersControlLayer.jsx:457
+msgid "Extruded"
+msgstr "变形"
+
+#: app/static/app/js/components/LayersControlOverlays.jsx:57
+msgid "Change color"
+msgstr "更改颜色"
+
+#: app/static/app/js/components/LayersControlOverlays.jsx:206
+#, 
+#| msgid "Moving..."
+msgid "Converting..."
+msgstr "正在转换..."
+
+#: app/static/app/js/components/LayersControlOverlays.jsx:216
+#: app/static/app/js/components/Map.jsx:1730
+#: app/static/app/js/translations/potree_autogenerated.js:52
+#: app/static/app/js/translations/potree_autogenerated.js:62
+msgid "Opacity"
+msgstr "透明度"
+
+#: app/static/app/js/components/LayersControlOverlays.jsx:218
+#, 
+#| msgid "Saving…"
+msgid "Syncing…"
+msgstr "正在同步…"
+
+#: app/static/app/js/components/LayersControlOverlays.jsx:294
+msgid "Overlays"
+msgstr "叠加层"
+
+#: app/static/app/js/components/LayersControlPanel.jsx:42
+#: app/static/app/js/components/NewTaskPanel.jsx:353
+#: coreplugins/contours/public/ContoursPanel.jsx:312
+#: coreplugins/objdetect/public/ObjDetectPanel.jsx:186
+msgid "Loading…"
+msgstr "导入中…"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:153
+#: app/static/app/js/components/ProjectListItem.jsx:306
+#: app/static/app/js/components/SplatsDialog.jsx:178
+#, python-format
+msgid "%(filename)s is not a valid file"
+msgstr "%(filename)s不是一个有效的文件"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:174
+#: app/static/app/js/components/ProjectListItem.jsx:335
+#: app/static/app/js/components/SplatsDialog.jsx:195
+#, python-format
+msgid "Cannot upload %(filename)s, exceeded max retries (%(max_retries)s)"
+msgstr "无法上传%(filename)s, 超过最大重试次数 (%(max_retries)s)"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:186
+#: app/static/app/js/components/ProjectListItem.jsx:347
+#: app/static/app/js/components/SplatsDialog.jsx:202
+#, python-format
+msgid ""
+"Cannot upload %(filename)s, file is too large! Default MaxFileSize is "
+"%(maxFileSize)s MB!"
+msgstr "无法上传%(filename)s, 文件最大限制为%(maxFileSize)s MB!"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:247
+#: app/static/app/js/components/SplatsDialog.jsx:235
+msgid "Upload failed. Check your connection and try again."
+msgstr "上传失败。请检查您的连接，然后再试一次。"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:271
+msgid "Cannot load media."
+msgstr "无法加载媒体。"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:288
+#, python-format
+msgid "Are you sure you want to delete %(filename)s ?"
+msgstr "你确定要删除 %(filename)s 吗？"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:318
+msgid "Cannot delete file."
+msgstr "无法删除文件。"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:356
+msgid "Cannot update description."
+msgstr "无法更新描述。"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:371
+msgid "Video"
+msgstr "视频"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:372
+msgid "Panorama"
+msgstr "全景图"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:373
+msgid "Photo"
+msgstr "照片"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:401
+msgid "Upload Files"
+msgstr "上传文件"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:403
+msgid ""
+"Georeferenced photos, panoramas and videos will be displayed on the map."
+msgstr "地理参考照片、全景图和视频将显示在地图上。"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:412
+#: app/static/app/js/components/SplatsDialog.jsx:527
+msgid "Finalizing... please wait"
+msgstr "确定……请等待"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:433
+msgid "No media files."
+msgstr "没有媒体文件。"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:445
+msgid "Grid view"
+msgstr "网格视图"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:452
+msgid "List view"
+msgstr "列表视图"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:516
+#: app/static/app/js/components/Map.jsx:542
+#: app/static/app/js/components/TaskListItem.jsx:865
+msgid "Media"
+msgstr "媒体"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:558
+msgid "Filename"
+msgstr "文件名"
+
+#: app/static/app/js/components/ManageMediaDialog.jsx:559
+#: coreplugins/annotate/public/Popup.jsx:828
+msgid "Description"
+msgstr "描述"
+
+#: app/static/app/js/components/Map.jsx:793
+#: app/static/app/js/components/MapPreview.jsx:114
+msgid "Enter a tile URL template. Valid coordinates are:"
+msgstr "输入一个瓦片URL模板。有效坐标为："
+
+#: app/static/app/js/components/Map.jsx:794
+#: app/static/app/js/components/MapPreview.jsx:115
+#, python-brace-format
+msgid "{z}, {x}, {y} for Z/X/Y tile scheme"
+msgstr "{z} ，{x}，{y}的z/x/y瓦片方案"
+
+#: app/static/app/js/components/Map.jsx:795
+#: app/static/app/js/components/MapPreview.jsx:116
+msgid "{−y} for flipped TMS-style Y coordinates"
+msgstr "{-y}用于翻转的TMS样式的Y坐标"
+
+#: app/static/app/js/components/Map.jsx:797
+#: app/static/app/js/components/MapPreview.jsx:118
+msgid "Example:"
+msgstr "例子："
+
+#: app/static/app/js/components/Map.jsx:881
+#, 
+#| msgid "Add a temporary GeoJSON (.json) or ShapeFile (.zip) overlay"
+msgid "Add a GeoJSON (.json), ShapeFile (.zip) or AutoCAD (.dxf) overlay"
+msgstr "添加 GeoJSON（.json）、ShapeFile（.zip）或 AutoCAD（.dxf）叠加层"
+
+#: app/static/app/js/components/Map.jsx:942
+msgid "Cannot set cropping area. Check your internet connection."
+msgstr "无法设置裁剪区域。检查网络连接。"
+
+#: app/static/app/js/components/Map.jsx:968
+msgid "Are you sure you want to set a new crop area?"
+msgstr "您确定要设置新的裁剪区域吗？"
+
+#: app/static/app/js/components/Map.jsx:1037
+msgid "Error: cannot load assets list."
+msgstr "错误：无法加载资源列表。"
+
+#: app/static/app/js/components/Map.jsx:1142
+msgid "Cannot import overlay: no task is loaded."
+msgstr "无法导入叠加层：未加载任务。"
+
+#: app/static/app/js/components/Map.jsx:1230
+#: app/static/app/js/components/Map.jsx:1263
+#: app/static/app/js/components/Map.jsx:1281
+#, python-format
+msgid "Cannot save overlay %(name)s"
+msgstr "无法保存叠加层 %(name)s"
+
+#: app/static/app/js/components/Map.jsx:1296
+#: app/static/app/js/components/Map.jsx:1336
+msgid "Overlay"
+msgstr "叠加层"
+
+#: app/static/app/js/components/Map.jsx:1388
+#, 
+#| msgid "Invalid response: %(error)s"
+msgid "Invalid EPSG code"
+msgstr "无效的 EPSG 代码"
+
+#: app/static/app/js/components/Map.jsx:1456
+#: app/static/app/js/components/Map.jsx:1465
+#, python-format
+#| msgid "Cannot delete file."
+msgid "Cannot convert %(file)s"
+msgstr "无法转换 %(file)s"
+
+#: app/static/app/js/components/Map.jsx:1734
+#: app/static/app/js/components/NewTaskPanel.jsx:296
+#: app/static/app/js/components/TaskList.jsx:143
+msgid "Loading..."
+msgstr "加载中..."
+
+#: app/static/app/js/components/Map.jsx:1740
+#, 
+#| msgid "Import"
+msgid "Import DXF"
+msgstr "导入 DXF"
+
+#: app/static/app/js/components/MapPreview.jsx:172
+msgid "Set Reconstruction Area (optional)"
+msgstr "设置重建区域（可选）"
+
+#: app/static/app/js/components/MapPreview.jsx:326
+#, python-format
+msgid "Cannot extract GPS data from %(file)s"
+msgstr "无法从 %(file)s中提取GPS数据"
+
+#: app/static/app/js/components/MapPreview.jsx:449
+msgid "Plotting GPS locations..."
+msgstr "标记GPS位置..."
+
+#: app/static/app/js/components/MapPreview.jsx:454
+#, python-format
+msgid "For performance reasons, only %(num)s images are plotted"
+msgstr "出于性能原因，只绘制了%(num)s 个图像"
+
+#: app/static/app/js/components/MapPreview.jsx:465
+msgid "GeoJSON"
+msgstr "导入GeoJSON"
+
+#: app/static/app/js/components/MapPreview.jsx:466
+msgid "CSV"
+msgstr "CVS"
+
+#: app/static/app/js/components/MapPreview.jsx:467
+msgid "Geolocation File"
+msgstr "地理位置文件"
+
+#: app/static/app/js/components/MoveTaskDialog.jsx:9
+msgid "Move Task"
+msgstr "移动任务"
+
+#: app/static/app/js/components/MoveTaskDialog.jsx:10
+#: app/static/app/js/components/ProjectListItem.jsx:745
+msgid "Save Changes"
+msgstr "保存更改"
+
+#: app/static/app/js/components/MoveTaskDialog.jsx:11
+msgid "Moving..."
+msgstr "保存中..."
+
+#: app/static/app/js/components/MoveTaskDialog.jsx:54
+#: app/static/app/js/components/ProjectList.jsx:82
+#, python-format
+msgid "Could not load projects list: %(error)s"
+msgstr "无法加载项目列表。%(error)s"
+
+#: app/static/app/js/components/MoveTaskDialog.jsx:88
+#: coreplugins/lightning/public/ShareDialog.jsx:306
+msgid "Project"
+msgstr "项目"
+
+#: app/static/app/js/components/NewTaskPanel.jsx:123
+msgid "Are you sure you want to cancel?"
+msgstr "你确定要取消吗？"
+
+#: app/static/app/js/components/NewTaskPanel.jsx:234
+#, python-format
+msgid "%(count)s files selected."
+msgstr "已选择 %(count)s 个文件。"
+
+#: app/static/app/js/components/NewTaskPanel.jsx:237
+#, python-format
+msgid "%(count)s files and GCP file (%(name)s) selected."
+msgstr "已选择 %(count)s 个文件和 (%(name)s) 个GCP文件。"
+
+#: app/static/app/js/components/NewTaskPanel.jsx:244
+msgid "Please check these additional options:"
+msgstr "请检查这些附加选项："
+
+#: app/static/app/js/components/NewTaskPanel.jsx:248
+msgid ""
+"Did you forget any images? When images exceed 1000, they are often stored "
+"inside multiple folders on the SD card."
+msgstr ""
+"你是否忘记了一些图片？当图片数量超过1000时，它们通常会存储在SD卡的多个文件夹"
+"中。"
+
+#: app/static/app/js/components/NewTaskPanel.jsx:255
+#, python-format
+msgid ""
+"Whoops! It looks like your GCP file is not formatted properly: %(errors)s "
+"See %(link)s for information on the GCP file format"
+msgstr ""
+"出错了！您的GCP文件格式似乎不正确：%(errors)s 有关GCP文件格式的说明，请参见 "
+"%(link)s"
+
+#: app/static/app/js/components/NewTaskPanel.jsx:256
+msgid "GCP File"
+msgstr "GCP 文件"
+
+#: app/static/app/js/components/NewTaskPanel.jsx:264
+#, python-format
+msgid ""
+"Number of files selected exceeds the maximum of %(count)s allowed on this "
+"processing node."
+msgstr "选择的文件数超过此处理节点允许的 %(count)s最大数量 。"
+
+#: app/static/app/js/components/NewTaskPanel.jsx:293
+#: app/static/app/js/components/TaskListItem.jsx:487
+msgid "Alignment"
+msgstr "对齐"
+
+#: app/static/app/js/components/NewTaskPanel.jsx:309
+#: app/static/app/js/components/SplatsDialog.jsx:461
+msgid "Resize Images"
+msgstr "调整图片尺寸"
+
+#: app/static/app/js/components/NewTaskPanel.jsx:333
+#: app/static/app/js/components/SplatsDialog.jsx:484
+msgid "px"
+msgstr "像素"
+
+#: app/static/app/js/components/NewTaskPanel.jsx:355
+msgid "Review"
+msgstr "审查"
+
+#: app/static/app/js/components/NewTaskPanel.jsx:355
+#: app/static/app/js/components/TaskListItem.jsx:622
+msgid "Start Processing"
+msgstr "开始处理"
+
+#: app/static/app/js/components/OverlayFeaturePopup.jsx:33
+#: coreplugins/annotate/public/Popup.jsx:833
+msgid "Color"
+msgstr "颜色"
+
+#: app/static/app/js/components/Paginator.jsx:26
+#: app/static/app/js/components/ProjectListItem.jsx:59
+msgid "Created on"
+msgstr "创建于"
+
+#: app/static/app/js/components/Paginator.jsx:35
+msgid "Owner"
+msgstr "所有者"
+
+#: app/static/app/js/components/Paginator.jsx:142
+msgid "Search names, #tags or @user"
+msgstr "搜索 名称、#标签 、@用户"
+
+#: app/static/app/js/components/Paginator.jsx:153
+#: app/static/app/js/components/ProjectListItem.jsx:851
+msgid "Sort"
+msgstr "排序"
+
+#: app/static/app/js/components/Paginator.jsx:157
+#, 
+#| msgid "this page"
+msgid "Items per page"
+msgstr "每页条目数"
+
+#: app/static/app/js/components/Paginator.jsx:172
+msgid "Search results for:"
+msgstr "搜寻结果包括:"
+
+#: app/static/app/js/components/ProcessingNodeOption.jsx:8
+msgid "You might run out of memory if you use this option."
+msgstr "如果使用此选项，可能会耗尽内存。"
+
+#: app/static/app/js/components/ProcessingNodeOption.jsx:155
+#: app/static/app/js/translations/potree_autogenerated.js:63
+msgid "Enable"
+msgstr "启用"
+
+#: app/static/app/js/components/ProcessingNodeOption.jsx:164
+msgid "Click to import a JSON file"
+msgstr "点击导入一个JSON文件"
+
+#: app/static/app/js/components/ProcessingNodeOption.jsx:185
+msgid "Reset to default"
+msgstr "重置为默认"
+
+#: app/static/app/js/components/ProjectListItem.jsx:198
+#: app/static/app/js/components/ProjectListItem.jsx:533
+msgid "Cannot create new task. Please try again later."
+msgstr "无法创建新任务。请稍后再试。"
+
+#: app/static/app/js/components/ProjectListItem.jsx:224
+#, python-format
+msgid ""
+"%(count)s files cannot be uploaded. As a reminder, only images (.jpg, .tif, ."
+"png) and GCP files (.txt) can be uploaded. Try again."
+msgstr ""
+"%(count)s 文件无法上传。只能上传 (.jpg, .tif, .png)格式图片和(.txt) 格式GCP文"
+"件。请重试。"
+
+#: app/static/app/js/components/ProjectListItem.jsx:529
+#, python-format
+msgid "Cannot create new task. Invalid response from server: %(error)s"
+msgstr "无法创建新任务。来自服务器的无效响应：%(error)s"
+
+#: app/static/app/js/components/ProjectListItem.jsx:731
+msgid ""
+"All tasks, images and models associated with this project will be "
+"permanently deleted. Are you sure you want to continue?"
+msgstr "与此项目相关的所有任务、图像和模型将被永久删除。您确定要继续吗？"
+
+#: app/static/app/js/components/ProjectListItem.jsx:732
+msgid ""
+"This project was shared with you. It will not be deleted, but simply hidden "
+"from your dashboard. Continue?"
+msgstr "这个项目是分享给你的。它不会被删除，只会在仪表板中隐藏。继续吗?"
+
+#: app/static/app/js/components/ProjectListItem.jsx:744
+msgid "Edit Project"
+msgstr "编辑项目"
+
+#: app/static/app/js/components/ProjectListItem.jsx:746
+msgid "Saving changes..."
+msgstr "保存更改..."
+
+#: app/static/app/js/components/ProjectListItem.jsx:771
+msgid "Select Images and GCP"
+msgstr "选择图片和GCP"
+
+#: app/static/app/js/components/ProjectListItem.jsx:779
+msgid "Assets / Backups"
+msgstr "资产 / 备份"
+
+#: app/static/app/js/components/ProjectListItem.jsx:780
+msgid "External Data"
+msgstr "外部数据"
+
+#: app/static/app/js/components/ProjectListItem.jsx:812
+#, python-format
+msgid "%(count)s Tasks"
+msgstr "%(count)s个任务"
+
+#: app/static/app/js/components/ProjectListItem.jsx:825
+msgid "Filter"
+msgstr "筛选"
+
+#: app/static/app/js/components/ProjectListItem.jsx:845
+msgid "Clear"
+msgstr "清除"
+
+#: app/static/app/js/components/ProjectListItem.jsx:860
+msgid "View Map"
+msgstr "查看地图"
+
+#: app/static/app/js/components/ProjectListItem.jsx:883
+msgid ""
+"Unstable connection detected. If the upload gets stuck, press the button "
+"below to enable stable mode. You will then need to restart the upload."
+msgstr ""
+"检测到连接不稳定。如果上传卡住了，请按下面的按钮以启用稳定模式。然后，您需要"
+"重新启动上传。"
+
+#: app/static/app/js/components/ProjectListItem.jsx:886
+msgid "Enable Stable Mode"
+msgstr "启用稳定模式"
+
+#: app/static/app/js/components/ShareButton.jsx:72
+#: app/static/app/js/components/ShareButton.jsx:74
+#: coreplugins/lightning/public/ShareButton.jsx:47
+#: coreplugins/lightning/public/ShareDialog.jsx:321
+#: coreplugins/lightning/public/ShareDialog.jsx:391
+msgid "Share"
+msgstr "分享"
+
+#: app/static/app/js/components/SharePopup.jsx:108
+msgid "An error occurred. Check your connection and permissions."
+msgstr "发生错误。检查您的连接和权限。"
+
+#: app/static/app/js/components/SharePopup.jsx:180
+msgid "Share This Task"
+msgstr "分享该任务"
+
+#: app/static/app/js/components/SharePopup.jsx:180
+msgid "Share This Project"
+msgstr "分享该项目"
+
+#: app/static/app/js/components/SharePopup.jsx:186
+msgid "QR"
+msgstr "二维码"
+
+#: app/static/app/js/components/SharePopup.jsx:209
+#: coreplugins/lightning/public/Dashboard.jsx:187
+msgid "Enabled"
+msgstr "已开启"
+
+#: app/static/app/js/components/SharePopup.jsx:223
+msgid "Allow Edits"
+msgstr "允许编辑"
+
+#: app/static/app/js/components/SharePopup.jsx:230
+msgid "Dismiss"
+msgstr "屏蔽"
+
+#: app/static/app/js/components/SharePopup.jsx:232
+#, python-format
+msgid ""
+"The link below is accessible only within your local network. To share a link "
+"with others online, use a %(service)s"
+msgstr "此链接只能在本地网络内访问。要在网上与他人共享链接请使用%(service)s"
+
+#: app/static/app/js/components/SharePopup.jsx:232
+msgid "hosted instance"
+msgstr "托管实例"
+
+#: app/static/app/js/components/SharePopup.jsx:238
+msgid "Link:"
+msgstr "链接："
+
+#: app/static/app/js/components/SharePopup.jsx:255
+msgid "HTML iframe:"
+msgstr "HTML iframe:"
+
+#: app/static/app/js/components/SortPanel.jsx:48
+msgid "Descending"
+msgstr "降序"
+
+#: app/static/app/js/components/SortPanel.jsx:54
+msgid "Ascending"
+msgstr "升序"
+
+#: app/static/app/js/components/SplatsDialog.jsx:137
+msgid "Please upload a single file."
+msgstr "请上传单个文件。"
+
+#: app/static/app/js/components/SplatsDialog.jsx:330
+#: coreplugins/annotate/public/Popup.jsx:248
+#: coreplugins/annotate/public/Popup.jsx:281
+#: coreplugins/annotate/public/Popup.jsx:313
+#: coreplugins/annotate/public/Popup.jsx:366
+#: coreplugins/annotate/public/Popup.jsx:407
+#: coreplugins/annotate/public/Popup.jsx:565
+#: coreplugins/measure/public/MeasurePopup.jsx:146
+#, python-format
+msgid "Invalid response: %(error)s"
+msgstr "无效相应：%(error)s"
+
+#: app/static/app/js/components/SplatsDialog.jsx:333
+#, 
+#| msgid "Cannot start processing task."
+msgid "Cannot export training data."
+msgstr "无法导出训练数据。"
+
+#: app/static/app/js/components/SplatsDialog.jsx:338
+#, 
+#| msgid "Are you sure you want to delete this?"
+msgid "Are you sure you want to delete the splats model?"
+msgstr "确定要删除该溅射模型吗？"
+
+#: app/static/app/js/components/SplatsDialog.jsx:352
+#, 
+#| msgid "Cannot delete file."
+msgid "Cannot delete splats model."
+msgstr "无法删除溅射模型。"
+
+msgid "This task is missing camera information. Training data cannot be downloaded."
+msgstr "该任务缺少相机信息，无法下载训练数据。"
+
+msgid "This task is missing a point cloud. The training data will include an empty point cloud. Some training software might not work properly without one. Uploading a splats model requires a point cloud."
+msgstr "该任务缺少点云，训练数据将包含空点云，部分训练软件可能无法正常工作；上传溅射模型需要点云。"
+
+msgid "This task is missing camera information and a point cloud. No splats can be downloaded or uploaded."
+msgstr "该任务缺少相机信息与点云，无法下载或上传溅射模型。"
+
+msgid "The images for this task are not available, so they will not be part of the download. After extracting the .zip file, copy the original images into the \"images\" folder before training."
+msgstr "该任务的影像不可用，因此不会包含在下载包中。解压 .zip 后，请先将原始影像复制到 \"images\" 文件夹再进行训练。"
+
+msgid "Most images in this dataset are nadir. Splats typically require obliques and/or orbits for good results."
+msgstr "该数据集大部分影像为下视拍摄。溅射重建通常需要倾斜和/或环绕影像才能取得良好效果。"
+
+#: app/static/app/js/components/SplatsDialog.jsx:421
+msgid "A splats model has been added."
+msgstr "已添加溅射模型。"
+
+#: app/static/app/js/components/SplatsDialog.jsx:424
+#, 
+#| msgid "show in 3D"
+msgid "View in 3D"
+msgstr "在三维中查看"
+
+#: app/static/app/js/components/SplatsDialog.jsx:428
+#, 
+#| msgid "Upload"
+msgid "Upload New"
+msgstr "上传新的"
+
+#: app/static/app/js/components/SplatsDialog.jsx:452
+#, 
+#| msgid "Download Image"
+msgid "Download Training Data"
+msgstr "下载训练数据"
+
+#: app/static/app/js/components/SplatsDialog.jsx:497
+#, python-format
+msgid "Train a model using %(link_start)s compatible software %(link_end)s"
+msgstr "使用 %(link_start)s 兼容软件 %(link_end)s 训练模型"
+
+#: app/static/app/js/components/SplatsDialog.jsx:507
+msgid "You don't have permission to upload a splats model to this task."
+msgstr "你没有权限向该任务上传溅射模型。"
+
+#: app/static/app/js/components/SplatsDialog.jsx:516
+#, 
+#| msgid "Upload a File"
+msgid "Upload Splats Model"
+msgstr "上传溅射模型"
+
+#: app/static/app/js/components/SplatsDialog.jsx:560
+msgid "Gaussian Splats"
+msgstr "高斯溅射"
+
+#: app/static/app/js/components/SplatsDialog.jsx:566
+msgid "Processing splats model... this might take a bit"
+msgstr "正在处理溅射模型，可能需要一些时间"
+
+#: app/static/app/js/components/SwitchModeButton.jsx:52
+msgid "3D"
+msgstr "3D"
+
+#: app/static/app/js/components/SwitchModeButton.jsx:52
+msgid "2D"
+msgstr "2D"
+
+#: app/static/app/js/components/TaskList.jsx:71
+#, python-format
+msgid "Could not load task list: %(error)s"
+msgstr "无法加载任务列表。%(error)s"
+
+#: app/static/app/js/components/TaskList.jsx:145
+#, python-format
+msgid "Error: %(error)s"
+msgstr "错误：%(error)s"
+
+#: app/static/app/js/components/TaskList.jsx:145
+msgid "Try again"
+msgstr "再试一次"
+
+#: app/static/app/js/components/TaskList.jsx:153
+#: app/static/app/js/components/TaskListItem.jsx:519
+#, python-format
+msgid "Task #%(number)s"
+msgstr "任务 #%(number)s"
+
+#: app/static/app/js/components/TaskListItem.jsx:321
+#, python-format
+msgid ""
+"It looks like there might be one of the following problems: %(problems)s You "
+"can read more about best practices for capturing good images %(link)s."
+msgstr ""
+"看起来可能有以下问题之一。%(problems)s你可以阅读更多关于捕捉良好图像的最佳做"
+"法%(link)s。"
+
+#: app/static/app/js/components/TaskListItem.jsx:322
+msgid "Not enough images"
+msgstr "图像数量不足"
+
+#: app/static/app/js/components/TaskListItem.jsx:323
+msgid "Not enough overlap between images"
+msgstr "图片重叠率不足"
+
+#: app/static/app/js/components/TaskListItem.jsx:324
+msgid "Images might be too blurry (common with phone cameras)"
+msgstr "图像可能太模糊（常见于手机摄像头）"
+
+#: app/static/app/js/components/TaskListItem.jsx:325
+msgid ""
+"The min-num-features task option is set too low, try increasing it by 25%"
+msgstr "min-num-features任务选项设置得太低，请尝试将其增加25%"
+
+#: app/static/app/js/components/TaskListItem.jsx:326
+msgid "here"
+msgstr "这里"
+
+#: app/static/app/js/components/TaskListItem.jsx:329
+#, python-format
+msgid ""
+"It looks like this computer might be too old. WebODM requires a computer "
+"with a 64-bit CPU supporting MMX, SSE, SSE2, SSE3 and SSSE3 instruction set "
+"support or higher. You can still run WebODM if you compile your own docker "
+"images. See %(link)s for more information."
+msgstr ""
+"看起来这台电脑可能太旧了。WebODM需要一台64位CPU支持MMX、SSE、SSE2、SSE3和"
+"SSSE3指令集支持或更高版本的计算机。如果使用自行编译的docker映像，你仍然可以运"
+"行WebODM。有关更多信息，请参阅%(link)s。"
+
+#: app/static/app/js/components/TaskListItem.jsx:329
+msgid "this page"
+msgstr "本页"
+
+#: app/static/app/js/components/TaskListItem.jsx:331
+msgid ""
+"The processing node is missing a program necessary to complete the task. "
+"This might indicate a corrupted installation. If you built ODM, please check "
+"that all programs built without errors."
+msgstr ""
+"处理节点缺少完成该任务所必需的程序。这可能表明安装已损坏。如果您构建了ODM，请"
+"检查所有程序构建时没有错误。"
+
+#: app/static/app/js/components/TaskListItem.jsx:372
+#, python-format
+msgid "From %(stage)s"
+msgstr "从 %(stage)s"
+
+#: app/static/app/js/components/TaskListItem.jsx:384
+msgid "Resume Processing"
+msgstr "恢复处理"
+
+#: app/static/app/js/components/TaskListItem.jsx:400
+msgid "Cannot restart task."
+msgstr "无法重启任务。"
+
+#: app/static/app/js/components/TaskListItem.jsx:442
+msgid "Cannot restart task from (stage)s."
+msgstr "无法从某阶段重启任务。"
+
+#: app/static/app/js/components/TaskListItem.jsx:491
+msgid "GPS"
+msgstr "GPS"
+
+#: app/static/app/js/components/TaskListItem.jsx:494
+msgid "GCP"
+msgstr "GCP"
+
+#: app/static/app/js/components/TaskListItem.jsx:523
+msgid "Sending images to processing node"
+msgstr "发送图片到处理节点"
+
+#: app/static/app/js/components/TaskListItem.jsx:525
+msgid "Waiting for a node..."
+msgstr "等待节点..."
+
+#: app/static/app/js/components/TaskListItem.jsx:556
+msgid "Map"
+msgstr "地图"
+
+#: app/static/app/js/components/TaskListItem.jsx:565
+msgid "3D Model"
+msgstr "3D模型"
+
+#: app/static/app/js/components/TaskListItem.jsx:581
+#: app/static/app/js/components/TaskListItem.jsx:891
+msgid ""
+"All information related to this task, including images, maps and models will "
+"be deleted. Continue?"
+msgstr "将删除与此任务相关的所有信息，包括图像、地图和模型。继续？"
+
+#: app/static/app/js/components/TaskListItem.jsx:582
+#: app/static/app/js/components/TaskListItem.jsx:892
+msgid "Cannot delete task."
+msgstr "无法删除任务。"
+
+#: app/static/app/js/components/TaskListItem.jsx:590
+#: app/static/app/js/components/TaskListItem.jsx:854
+msgid "Cannot cancel task."
+msgstr "无法取消任务。"
+
+#: app/static/app/js/components/TaskListItem.jsx:607
+msgid "Restart"
+msgstr "重启"
+
+#: app/static/app/js/components/TaskListItem.jsx:607
+msgid "Are you sure you want to restart this task?"
+msgstr "你确定要重启这个任务吗？"
+
+#: app/static/app/js/components/TaskListItem.jsx:623
+msgid "Have all images been uploaded?"
+msgstr "所有图片都上传了吗？"
+
+#: app/static/app/js/components/TaskListItem.jsx:624
+msgid "Cannot start processing task."
+msgstr "无法启动处理任务。"
+
+#: app/static/app/js/components/TaskListItem.jsx:682
+msgid "Task ID:"
+msgstr "任务ID："
+
+#: app/static/app/js/components/TaskListItem.jsx:683
+msgid "Copy to clipboard"
+msgstr "复制到剪贴板"
+
+#: app/static/app/js/components/TaskListItem.jsx:686
+msgid "Created on:"
+msgstr "创建于："
+
+#: app/static/app/js/components/TaskListItem.jsx:690
+msgid "Processing Node:"
+msgstr "处理节点："
+
+#: app/static/app/js/components/TaskListItem.jsx:691
+msgid "auto"
+msgstr "自动"
+
+#: app/static/app/js/components/TaskListItem.jsx:691
+msgid "manual"
+msgstr "手动"
+
+#: app/static/app/js/components/TaskListItem.jsx:695
+msgid "Options:"
+msgstr "选项："
+
+#: app/static/app/js/components/TaskListItem.jsx:700
+msgid "Average GSD:"
+msgstr "平均 GSD："
+
+#: app/static/app/js/components/TaskListItem.jsx:705
+#: coreplugins/measure/public/MeasurePopup.jsx:186
+msgid "Area:"
+msgstr "区域："
+
+#: app/static/app/js/components/TaskListItem.jsx:710
+msgid "Points:"
+msgstr "点云："
+
+#: app/static/app/js/components/TaskListItem.jsx:715
+msgid "Georeferencing:"
+msgstr "地理配准："
+
+#: app/static/app/js/components/TaskListItem.jsx:725
+msgid "Disk Usage:"
+msgstr "磁盘使用："
+
+#: app/static/app/js/components/TaskListItem.jsx:729
+msgid "Task Output:"
+msgstr "任务输出："
+
+#: app/static/app/js/components/TaskListItem.jsx:731
+msgid "On"
+msgstr "开"
+
+#: app/static/app/js/components/TaskListItem.jsx:732
+msgid "Off"
+msgstr "关"
+
+#: app/static/app/js/components/TaskListItem.jsx:741
+msgid "Thumbnail"
+msgstr "缩略图"
+
+#: app/static/app/js/components/TaskListItem.jsx:759
+msgid "enough RAM allocated"
+msgstr "已分配足够内存"
+
+#: app/static/app/js/components/TaskListItem.jsx:759
+msgid "cloud processing node"
+msgstr "云处理节点"
+
+#: app/static/app/js/components/TaskListItem.jsx:759
+#, python-format
+msgid ""
+"It looks like your processing node ran out of memory. If you are using "
+"docker, make sure that your docker environment has %(memlink)s. "
+"Alternatively, make sure you have enough physical RAM, reduce the number of "
+"images, make your images smaller, or reduce the max-concurrency parameter "
+"from the task's options. You can also try to use a %(cloudlink)s."
+msgstr ""
+"看起来您处理节点的内存不足。如果您正在使用docker，请确保您的docker环境中"
+"有%(memlink)s。或者，确保您有足够的物理内存、减少映像的数量、使映像更小、或者"
+"减少任务选项中的最大并发性参数。您也可以尝试使用%(cloudlink)s。"
+
+#: app/static/app/js/components/TaskListItem.jsx:766
+#, python-format
+msgid ""
+"\"Process exited with code 1\" means that part of the processing failed. "
+"Sometimes it's a problem with the dataset, sometimes it can be solved by "
+"tweaking the Task Options. Check the documentation at %(link)s"
+msgstr ""
+"\"Process exited with code 1\" 表示处理的某个部分失败了。有时候这可能是由于数"
+"据集的问题，有时候可以通过调整任务选项来解决。请查阅%(link)s中的文档以获取更"
+"多信息"
+
+#: app/static/app/js/components/TaskListItem.jsx:816
+msgid "Set a processing node"
+msgstr "设置处理节点"
+
+#: app/static/app/js/components/TaskListItem.jsx:821
+msgid "Waiting to start processing..."
+msgstr "等待开始处理..."
+
+#: app/static/app/js/components/TaskListItem.jsx:872
+msgid "Move"
+msgstr "移动"
+
+#: app/static/app/js/components/TaskListItem.jsx:884
+msgid "Compact"
+msgstr "压缩"
+
+#: app/static/app/js/components/TaskListItem.jsx:885
+msgid ""
+"Compacting will free disk space by permanently deleting the original images "
+"used for processing. It will no longer be possible to restart the task. Maps "
+"and models will remain in place. Continue?"
+msgstr ""
+"进行压缩后会永久删除原始图像以释放磁盘空间，只保留处理好的地图和模型。此后将"
+"无法重新运行任务，是否要继续？"
+
+#: app/static/app/js/components/TaskListItem.jsx:886
+msgid "Cannot compact task."
+msgstr "无法压缩任务。"
+
+#: app/static/app/js/components/Toaster.jsx:14
+#, 
+#| msgid "Processing"
+msgid "Processed"
+msgstr "已处理"
+
+#: app/static/app/js/components/Toaster.jsx:15
+#, 
+#| msgid "Share"
+msgid "Shared"
+msgstr "已分享"
+
+#: app/static/app/js/components/Toaster.jsx:16
+#, 
+#| msgid "Export"
+msgid "Exported"
+msgstr "已导出"
+
+#: app/static/app/js/components/Toaster.jsx:20
+#, 
+#| msgid "Share"
+msgid "Sharing"
+msgstr "分享"
+
+#: app/static/app/js/components/Toaster.jsx:21
+#, 
+#| msgid "Exporting..."
+msgid "Exporting"
+msgstr "正在导出..."
+
+#: app/static/app/js/components/Toaster.jsx:243
+#: coreplugins/lightning/public/ShareDialog.jsx:259
+#, 
+#| msgid "Task ID:"
+msgid "Task"
+msgstr "任务"
+
+#: app/static/app/js/components/Toaster.jsx:268
+#, 
+#| msgid "Are you sure you want to cancel?"
+msgid "Are you sure you want to cancel the tasks?"
+msgstr "确定要取消这些任务吗？"
+
+#: app/static/app/js/components/UploadProgressBar.jsx:25
+#, python-format
+msgid "remaining to upload: %(bytes)s"
+msgstr "剩余上传：%(bytes)s"
+
+#: app/static/app/js/components/UploadProgressBar.jsx:31
+#, python-format
+msgid "%(count)s files %(remaining)s"
+msgstr "%(count)s 文件 %(remaining)s"
+
+#: app/static/app/js/components/UploadProgressBar.jsx:32
+#, python-format
+msgid "%(count)s files uploaded successfully"
+msgstr "已经成功上传%(count)s 文件"
+
+#: app/static/app/js/translations/odm_autogenerated.js:3
+#, python-format
+msgid ""
+"Rerun processing from this stage. Can be one of: %(choices)s. Default: "
+"%(default)s"
+msgstr "从这个阶段重新运行处理。可选值为：%(choices)s。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:4
+#, python-format
+msgid ""
+"Generate OBJs that have a single material and a single texture file instead "
+"of multiple ones. Default:  %(default)s"
+msgstr "生成具有单个材质和单个纹理文件的obj，而不是多个。默认值:%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:5
+#, python-format
+msgid ""
+"Set the compression to use for orthophotos. Can be one of: %(choices)s. "
+"Default: %(default)s"
+msgstr ""
+"将压缩设置为用于正射影像。可能是其中之一：%(choices)s.默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:6
+#, python-format
+msgid ""
+"Do not attempt to merge partial reconstructions. This can happen when images "
+"do not have sufficient overlap or are isolated. Default: %(default)s"
+msgstr ""
+"不要尝试合并部分重构。当图像没有足够的重叠或被隔离时，就会发生这种情况。默认"
+"值:%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:7
+#, python-format
+msgid ""
+"Filters the point cloud by keeping only a single point around a radius N (in "
+"meters). This can be useful to limit the output resolution of the point "
+"cloud and remove duplicate points. Set to 0 to disable sampling. Default: "
+"%(default)s"
+msgstr ""
+"通过在半径为N（以米为单位）内仅保留一个点来过滤点云。这可以用于限制点云的输出"
+"分辨率并删除重复点。将其设置为0以禁用抽样。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:8
+msgid "Copy output results to this folder after processing."
+msgstr "处理后将输出结果复制到此文件夹。"
+
+#: app/static/app/js/translations/odm_autogenerated.js:9
+#, python-format
+msgid ""
+"Set the radiometric calibration to perform on images. When processing "
+"multispectral and thermal images you should set this option to obtain "
+"reflectance/temperature values (otherwise you will get digital number "
+"values). [camera] applies black level, vignetting, row gradient gain/"
+"exposure compensation (if appropriate EXIF tags are found) and computes "
+"absolute temperature values. [camera+sun] is experimental, applies all the "
+"corrections of [camera], plus compensates for spectral radiance registered "
+"via a downwelling light sensor (DLS) taking in consideration the angle of "
+"the sun. Can be one of: %(choices)s. Default: %(default)s"
+msgstr ""
+"设置要在图像上执行的辐射校准。在处理多光谱和热像图像时，您应该设置此选项以获"
+"得反射率/温度值（否则将获得数字值）。[camera] 应用黑电平、暗角、行梯度增益/曝"
+"光补偿（如果找到适当的 EXIF 标签）并计算绝对温度值。[camera+sun] 是实验性的，"
+"应用了 [camera] 的所有校正，并通过考虑太阳的角度来补偿通过下行光传感器（DLS）"
+"注册的光谱辐射。可选值为：%(choices)s。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:10
+#, python-format
+msgid ""
+"The maximum number of processes to use in various processes. Peak memory "
+"requirement is ~1GB per thread and 2 megapixel image resolution. Default: "
+"%(default)s"
+msgstr ""
+"各种进程中使用的最大进程数。峰值内存需求是每线程约1GB和200万像素的图像分辨"
+"率。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:11
+#, python-format
+msgid ""
+"Average number of images per submodel. When splitting a large dataset into "
+"smaller submodels, images are grouped into clusters. This value regulates "
+"the number of images that each cluster should have on average. Default: "
+"%(default)s"
+msgstr ""
+"每个子模型的平均图像数量。将大型数据集分散成数个较小的子模型时，图像会被分成"
+"数个群集。该数值调节每个群集平均应有的图像数量。预设值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:12
+#, python-format
+msgid ""
+"Set a camera projection type. Manually setting a value can help improve "
+"geometric undistortion. By default the application tries to determine a lens "
+"type from the images metadata. Can be one of: %(choices)s. Default: "
+"%(default)s"
+msgstr ""
+"设置摄像机投影类型。手动设置一个值可以帮助改善几何不失真。默认情况下，应用程"
+"序尝试从图像元数据中确定镜头类型。可以是:%(choices)s之一。默认值:%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:13
+#, python-format
+msgid ""
+"Skip generation of a full 3D model. This can save time if you only need 2D "
+"results such as orthophotos and DEMs. Default: %(default)s"
+msgstr ""
+"跳过生成完整的三维模型。如果只需要正射影像和DEM等二维结果，这可以节省时间。默"
+"认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:14
+#, python-format
+msgid ""
+"Export the georeferenced point cloud in CSV format. Default: %(default)s"
+msgstr "以CSV格式导出地理参考点云。默认值:%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:15
+#, python-format
+msgid "The maximum vertex count of the output mesh. Default: %(default)s"
+msgstr "输出网格的最大顶点数。默认值:%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:16
+#, python-format
+msgid ""
+"Automatically compute image masks using AI to remove the background. "
+"Experimental. Default: %(default)s"
+msgstr ""
+"使用人工智能自动计算图像遮罩以去除背景。实验性功能。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:17
+#, python-format
+msgid ""
+"Turn off camera parameter optimization during bundle adjustment. This can be "
+"sometimes useful for improving results that exhibit doming/bowling or when "
+"images are taken with a rolling shutter camera. Default: %(default)s"
+msgstr ""
+"在调整期间关闭相机参数优化。这在改善呈现出圆顶/球状效果或使用滚动快门相机拍摄"
+"的图像结果时有时很有用。默认值为%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:18
+#, python-format
+msgid ""
+"Radius of the overlap between submodels in meters. After grouping images "
+"into clusters, images that are closer than this radius to a cluster are "
+"added to the cluster. This is done to ensure that neighboring submodels "
+"overlap. All imagesneed GPS information. Default: %(default)s"
+msgstr ""
+"子模型之间的重叠半径（米）。在将图像分组为簇之后，距离该半径内的图像将添加到"
+"该簇中。这样做是为了确保相邻的子模型之间存在重叠。所有图像都需要GPS信息。默认"
+"值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:19
+#, python-format
+msgid "Set this parameter if you want a striped GeoTIFF. Default: %(default)s"
+msgstr "如果您想要生成带状的GeoTIFF，请设置此参数。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:20
+#, python-format
+msgid ""
+"Classify the point cloud outputs. You can control the behavior of this "
+"option by tweaking the --dem-* parameters. Default: %(default)s"
+msgstr ""
+"对点云输出进行分类。你可以通过调整-dem-*参数来控制这个选项的行为。默认值:"
+"%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:21
+#, python-format
+msgid ""
+"Path to the image groups file that controls how images should be split into "
+"groups. The file needs to use the following format: image_name "
+"group_nameDefault: %(default)s"
+msgstr ""
+"图像组文件的路径，该文件控制如何将图像划分为组。文件格式如下:镜像名称组名称 "
+"默认: %(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:22
+#, python-format
+msgid ""
+"Skip alignment of submodels in split-merge. Useful if GPS is good enough on "
+"very large datasets. Default: %(default)s"
+msgstr ""
+"在拆分合并中跳过子模型的对齐。如果GPS在非常大的数据集上足够好，则有用。默认"
+"值:%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:23
+#, python-format
+msgid ""
+"Orthophoto resolution in cm / pixel. Note that this value is capped by a "
+"ground sampling distance (GSD) estimate.Default: %(default)s"
+msgstr ""
+"正射影像的分辨率，以厘米/像素表示。请注意，该值受地面采样距离（GSD）估计的限"
+"制。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:24
+#, python-format
+msgid ""
+"Simple Morphological Filter elevation scalar parameter. Default: %(default)s"
+msgstr "简单形态滤波器标高标量参数。默认值:%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:25
+#, python-format
+msgid ""
+"DSM/DTM resolution in cm / pixel. Note that this value is capped by a ground "
+"sampling distance (GSD) estimate. Default: %(default)s"
+msgstr ""
+"数字表面模型（DSM）/数字地形模型（DTM）的分辨率，以厘米/像素表示。请注意，此"
+"值受地面采样距离（GSD）限制。认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:26
+#, python-format
+msgid ""
+"Octree depth used in the mesh reconstruction, increase to get more vertices, "
+"recommended values are 8-12. Default: %(default)s"
+msgstr ""
+"网格重建中使用的八叉树深度，增加以获得更多的顶点，推荐值为8-12。默认值："
+"%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:27
+#, python-format
+msgid ""
+"URL to a ClusterODM instance for distributing a split-merge workflow on "
+"multiple nodes in parallel. Default: %(default)s"
+msgstr ""
+"到ClusterODM实例的URL，用于在多个节点上并行分发拆分合并工作流。默认值:"
+"%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:28
+#, python-format
+msgid ""
+"Path to the image geolocation file containing the camera center coordinates "
+"used for georeferencing. If you don't have values for yaw/pitch/roll you can "
+"set them to 0. The file needs to use the following format: EPSG:<code> or "
+"<+proj definition>image_name geo_x geo_y geo_z [yaw (degrees)] [pitch "
+"(degrees)] [roll (degrees)] [horz accuracy (meters)] [vert accuracy "
+"(meters)]Default: %(default)s"
+msgstr ""
+"图像地理定位文件的路径，其中包含用于地理参考的相机中心坐标。如果您没有偏航/俯"
+"仰/翻滚的值，可以将它们设置为0。该文件需要使用以下格式：EPSG:< code > 或 "
+"<+proj definition >图片名 geo_x geo_y geo_z [yaw (度)] [pitch (度)] [roll "
+"(度)] [水平精度(米)] [垂直精度(米)]。默认值为%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:29
+#, python-format
+msgid ""
+"Use this tag to build a DTM (Digital Terrain Model, ground only) using a "
+"simple morphological filter. Check the --dem* and --smrf* parameters for "
+"finer tuning. Default: %(default)s"
+msgstr ""
+"使用该标签，构建使用单纯形态跟踪滤波器的DTM(数值地形模型，仅限地面)。可以用——"
+"dem*和——smrf*参数进行更精细的调整。默认值:%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:30
+#, python-format
+msgid ""
+"Perform image matching with the nearest N images based on image filename "
+"order. Can speed up processing of sequential images, such as those extracted "
+"from video. It is applied only on non-georeferenced datasets. Set to 0 to "
+"disable. Default: %(default)s"
+msgstr ""
+"根据图像文件名顺序，与最接近的N个图像进行图像匹配。可以加快顺序图像的处理，例"
+"如从视频中提取的图像。仅适用于没有地理信息的数据。设置为0表示禁用。默认值:"
+"%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:31
+#, python-format
+msgid ""
+"Simple Morphological Filter window radius parameter (meters). Default: "
+"%(default)s"
+msgstr "简单形态过滤器窗口半径参数（米）。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:32
+#, python-format
+msgid ""
+"Specify the distance between camera shot locations and the outer edge of the "
+"boundary when computing the boundary with --auto-boundary. Set to 0 to "
+"automatically choose a value. Default: %(default)s"
+msgstr ""
+"在使用 --auto-boundary 计算边界时，指定相机拍摄位置与边界外缘之间的距离。将其"
+"设置为0以自动选择一个值。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:33
+#, python-format
+msgid ""
+"Skip normalization of colors across all images. Useful when processing "
+"radiometric data. Default: %(default)s"
+msgstr ""
+"跳过所有图像的颜色归一化。在处理辐射测量数据时非常有用。默认: %(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:34
+#, python-format
+msgid ""
+"Save the georeferenced point cloud in Cloud Optimized Point Cloud (COPC) "
+"format. Default: %(default)s"
+msgstr "保存地理参考点云在云优化点云(COPC)格式。 默认值： %(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:35
+#, python-format
+msgid ""
+"Filters the point cloud by removing points that deviate more than N standard "
+"deviations from the local mean. Set to 0 to disable filtering. Default: "
+"%(default)s"
+msgstr ""
+"通过从局部均值中去除偏离超过N个标准差的点来过滤点云。设置为0禁用过滤。默认值:"
+"%(default)s"
+
+msgid "Set a value in meters for the GPS Dilution of Precision (DOP) information for all images. If your images are tagged with high precision GPS information (RTK), this value will be automatically set accordingly. You can use this option to manually set it in case the reconstruction fails. Lowering this option can sometimes help control bowling-effects over large areas. Default: %(default)s"
+msgstr "为所有影像的 GPS 精度衰减因子（DOP）设置一个以米为单位的值。若影像带高精度 GPS 信息（RTK），该值会自动相应设定；重建失败时可在此手工设定。调低该值有时可减轻大范围区域的碗形畸变。默认值：%(default)s"
+
+msgid "Choose the structure from motion algorithm. For aerial datasets, if camera GPS positions and angles are available, triangulation can be faster. Planar is deprecated and will be removed in a future version. Can be one of: %(choices)s. Default: %(default)s"
+msgstr "选择运动恢复结构（SfM）算法。对航空数据集，若可用相机 GPS 位置与姿态，三角化会更快；planar 已弃用并将在后续版本移除。可选值：%(choices)s。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:38
+#, python-format
+msgid ""
+"Perform image matching with the nearest images based on GPS exif data. Set "
+"to 0 to match by triangulation. Default: %(default)s"
+msgstr ""
+"根据GPS exif数据与最近的图像进行图像匹配。设置为0，通过三角测量匹配。默认值:"
+"%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:39
+#, python-format
+msgid ""
+"Set feature extraction quality. Higher quality generates better features, "
+"but requires more memory and takes longer. Can be one of: %(choices)s. "
+"Default: %(default)s"
+msgstr ""
+"设置特征提取质量。更高的质量产生更好的结果，但需要更多的内存和更长的时间。可"
+"以是%(choices)s其中之一。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:40
+#, python-format
+msgid ""
+"Override the rolling shutter readout time for your camera sensor (in "
+"milliseconds), instead of using the rolling shutter readout database. Note "
+"that not all cameras are present in the database. Set to 0 to use the "
+"database value. Default: %(default)s"
+msgstr ""
+"覆盖相机传感器的滚动快门读出时间(以毫秒为单位)，而不是使用滚动快门读出数据"
+"库。请注意，并非所有摄像机都存在于数据库中。设置为0以使用数据库值。默认值:"
+"%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:41
+#, python-format
+msgid ""
+"Delete heavy intermediate files to optimize disk space usage. This affects "
+"the ability to restart the pipeline from an intermediate stage, but allows "
+"datasets to be processed on machines that don't have sufficient disk space "
+"available. Default: %(default)s"
+msgstr ""
+"删除繁重的中间文件以优化磁盘空间使用。这会影响从中间阶段重新启动管道的能力，"
+"但允许在没有足够可用磁盘空间的机器上处理数据集。默认值:%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:42
+#, python-format
+msgid ""
+"Generate single file Binary glTF (GLB) textured models. Default:  %(default)s"
+msgstr "生成单个文件的二进制 glTF（GLB）纹理模型。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:43
+#, python-format
+msgid ""
+"Create Cloud-Optimized GeoTIFFs instead of normal GeoTIFFs. Default: "
+"%(default)s"
+msgstr "创建云优化的GeoTIFFs，而不是普通GeoTIFFs。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:44
+msgid "Displays version number and exits. "
+msgstr "显示版本号并退出。 "
+
+#: app/static/app/js/translations/odm_autogenerated.js:45
+#, python-format
+msgid ""
+"Run local bundle adjustment for every image added to the reconstruction and "
+"a global adjustment every 100 images. Speeds up reconstruction for very "
+"large datasets. Default: %(default)s"
+msgstr ""
+"对添加到重建中的所有图像执行本地捆绑调整以对每100个图像执行全局调整。通过庞大"
+"的数据集提高重建速度。默认值: %(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:46
+#, python-format
+msgid ""
+"Ignore Ground Sampling Distance (GSD).A memory and processor hungry change "
+"relative to the default behavior if set to true. Ordinarily, GSD estimates "
+"are used to cap the maximum resolution of image outputs and resizes images "
+"when necessary, resulting in faster processing and lower memory usage. Since "
+"GSD is an estimate, sometimes ignoring it can result in slightly better "
+"image output quality. Never set --ignore-gsd to true unless you are positive "
+"you need it, and even then: do not use it. Default: %(default)s"
+msgstr ""
+"忽略地面采样距离(GSD)。如果设置为 “true”，相对于默认行为，内存和处理器的需求"
+"状态会发生变化。通常情况下，GSD限制图像输出的最大分辨率，并在必要时调整图像大"
+"小，从而加快处理速度并降低内存使用量。由于GSD是一个估计值，有时忽略它可能会导"
+"致稍微更好的图像输出质量。除非您非常确定需要，否则不要将 --ignore-gsd 设置为 "
+"true，甚至在确定的情况下也最好不要使用它。默认值:%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:47
+#, python-format
+msgid ""
+"Rerun this stage only and stop. Can be one of: %(choices)s. Default: "
+"%(default)s"
+msgstr ""
+"仅重新运行此阶段并停止。可以是以下内容之一：%(choices)s。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:48
+#, python-format
+msgid ""
+"Decimate the points before generating the DEM. 1 is no decimation (full "
+"quality). 100 decimates ~99%% of the points. Useful for speeding up "
+"generation of DEM results in very large datasets. Default: %(default)s"
+msgstr ""
+"产生DEM之前先删减点云数量。1是未删减（完整品质）。100是删减～99%%的点云。这有"
+"助于加速产生数据量非常庞大的DEM。预设值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:49
+#, python-format
+msgid ""
+"Export the georeferenced point cloud in LAS format. Default: %(default)s"
+msgstr "以LAS格式导出地理参考点云。默认值：%(default)s"
+
+msgid "Set the units of the PDF report. By default the vertical units of the coordinate reference system are used. Can be one of: %(choices)s. Default: %(default)s"
+msgstr "设置 PDF 报告的单位。默认使用坐标参考系的垂直单位。可选值：%(choices)s。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:51
+#, python-format
+msgid ""
+"Set point cloud quality. Higher quality generates better, denser point "
+"clouds, but requires more memory and takes longer. Each step up in quality "
+"increases processing time roughly by a factor of 4x.Can be one of: "
+"%(choices)s. Default: %(default)s"
+msgstr ""
+"设置点云质量。更高的质量产生更好、更密集的点云，但需要更多的内存和更长的时"
+"间。质量每提高一步，处理时间大约增加4倍。可以是:%(choices)s之一。默认值:"
+"%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:52
+#, python-format
+msgid ""
+"Number of steps used to fill areas with gaps. Set to 0 to disable gap "
+"filling. Starting with a radius equal to the output resolution, N different "
+"DEMs are generated with progressively bigger radius using the inverse "
+"distance weighted (IDW) algorithm and merged together. Remaining gaps are "
+"then merged using nearest neighbor interpolation. Default: %(default)s"
+msgstr ""
+"用于用间隙填充区域的步骤数。设置为0以禁用间隙填充。从等于输出分辨率的半径开"
+"始，使用反距离加权（IDW）算法以逐渐增大的半径生成N个不同的DEM，并合并在一起。"
+"然后使用最近邻插值合并剩余间隙。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:53
+msgid ""
+"Permanently delete all previous results and rerun the processing pipeline."
+msgstr "永久删除所有以前的结果并重新运行处理管道。"
+
+#: app/static/app/js/translations/odm_autogenerated.js:54
+#, python-format
+msgid ""
+"Turn on rolling shutter correction. If the camera has a rolling shutter and "
+"the images were taken in motion, you can turn on this option to improve the "
+"accuracy of the results. See also --rolling-shutter-readout. Default: "
+"%(default)s"
+msgstr ""
+"打开滚动快门校正。如果相机具有滚动快门且图像是在运动中拍摄的，您可以打开此选"
+"项以提高结果的准确性。另请参阅--rolling-shutter-readout。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:55
+#, python-format
+msgid "Generate OGC 3D Tiles outputs. Default: %(default)s"
+msgstr "生成OGC 3D瓷砖输出。默认值:%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:56
+msgid ""
+"Path to the project folder. Your project folder should contain subfolders "
+"for each dataset. Each dataset should have an \"images\" folder."
+msgstr ""
+"项目文件夹的路径。您的项目文件夹应该包含每个数据集的子文件夹。每个数据集应该"
+"有一个名为 \"images\" 的文件夹。"
+
+#: app/static/app/js/translations/odm_autogenerated.js:57
+#, python-format
+msgid ""
+"Generates a polygon around the cropping area that cuts the orthophoto around "
+"the edges of features. This polygon can be useful for stitching seamless "
+"mosaics with multiple overlapping orthophotos. Default: %(default)s"
+msgstr ""
+"在裁切区域周围生成多边形，以裁切特定区域周围的正射图像。此多边形可用于缝合具"
+"有多个重叠正射图像的无缝镶嵌。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:58
+#, python-format
+msgid ""
+"Automatically crop image outputs by creating a smooth buffer around the "
+"dataset boundaries, shrunk by N meters. Use 0 to disable cropping. Default: "
+"%(default)s"
+msgstr ""
+"通过在数据集边界创建平滑缓冲区和收缩若干米以自动裁剪图片输出。设为0以关闭裁"
+"剪。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:59
+#, python-format
+msgid ""
+"Choose what to merge in the merge step in a split dataset. By default all "
+"available outputs are merged. Options: %(choices)s. Default: %(default)s"
+msgstr ""
+"选择在分割数据集合并步骤中要合并的内容。默认情况下，将合并所有可用的输出。选"
+"项：%(choices)s。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:60
+#, python-format
+msgid ""
+"Simple Morphological Filter slope parameter (rise over run). Default: "
+"%(default)s"
+msgstr "简单形态滤波器的坡度参数（上升/下降）。默认值:%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:61
+#, python-format
+msgid ""
+"Skip generation of the orthophoto. This can save time if you only need 3D "
+"results or DEMs. Default: %(default)s"
+msgstr ""
+"跳过正射影像的生成。如果您只需要3D结果或dem，这可以节省时间。默认值："
+"%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:62
+#, python-format
+msgid ""
+"Minimum number of features to extract per image. More features can be useful "
+"for finding more matches between images, potentially allowing the "
+"reconstruction of areas with little overlap or insufficient features. More "
+"features also slow down processing. Default: %(default)s"
+msgstr ""
+"每个图像要提取的最小特征数。更多的特征可用于在图像之间找到更多的匹配，从而可"
+"能允许重建重叠很少或特征不足的区域。更多功能也会降低处理速度。默认值："
+"%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:63
+#, python-format
+msgid ""
+"Use this tag to build a DSM (Digital Surface Model, ground + objects) using "
+"a progressive morphological filter. Check the --dem* parameters for finer "
+"tuning. Default: %(default)s"
+msgstr ""
+"使用此标签使用渐进形态滤波器构建数字表面模型（DSM，地面+物体）。请查看 --"
+"dem* 参数以进行更精细的调整。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:64
+msgid "show this help message and exit"
+msgstr "显示此帮助消息并退出"
+
+#: app/static/app/js/translations/odm_autogenerated.js:65
+#, python-format
+msgid ""
+"Set a GPS offset in meters for the vertical axis (Z) by adding it to the "
+"altitude value of the GPS EXIF data. This does not change the value of any "
+"GCPs. This can be useful for example when adjusting from ellipsoidal to "
+"orthometric height. Default: %(default)s"
+msgstr ""
+"通过将以米为单位的数值添加到GPS EXIF数据的海拔值上，来设置GPS的垂直轴（Z）偏"
+"移量。这不会改变任何地面控制点（GCP）的值。例如，在从椭球高调整到正高时，此功"
+"能会很有用。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:66
+#, python-format
+msgid ""
+"Automatically set a boundary using camera shot locations to limit the area "
+"of the reconstruction. This can help remove far away background artifacts "
+"(sky, background landscapes, etc.). See also --boundary. Default: %(default)s"
+msgstr ""
+"使用相机拍摄位置自动设置边界，以限制重建的区域。这可以帮助去除远处的背景伪影"
+"（天空、背景景观等）。另请参阅 --boundary。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:67
+#, python-format
+msgid ""
+"When processing multispectral datasets, automatically align the images for "
+"each band. If the images have been postprocessed and are already aligned, "
+"use this option. Default: %(default)s"
+msgstr ""
+"在处理多光谱数据集时，自动对齐每个波段的图像。如果图像已经过后处理并且已经对"
+"齐，则使用此选项。默认值:%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:68
+#, python-format
+msgid ""
+"Set this parameter if you want to generate a PNG rendering of the "
+"orthophoto. Default: %(default)s"
+msgstr "如果要生成正射影像的PNG渲染，请设置此参数。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:69
+#, python-format
+msgid ""
+"GeoJSON polygon limiting the area of the reconstruction. Can be specified "
+"either as path to a GeoJSON file or as a JSON string representing the "
+"contents of a GeoJSON file. Default: %(default)s"
+msgstr ""
+"使用从另一个数据集计算出的摄像机参数，之后就不再计算这些参数。可以指定为摄像"
+"机的路径。json文件或作为一个json字符串表示一个摄像机的内容。默认值:"
+"%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:70
+#, python-format
+msgid ""
+"Use this tag if you have a GCP File but want to use the EXIF information for "
+"georeferencing instead. Default: %(default)s"
+msgstr ""
+"如果您有GCP文件，但希望将EXIF信息用于地理参考，请使用此标记。默认值："
+"%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:71
+#, python-format
+msgid ""
+"Path to the file containing the ground control points used for "
+"georeferencing. The file needs to use the following format: EPSG:<code> or "
+"<+proj definition>geo_x geo_y geo_z im_x im_y image_name [gcp_name] [extra1] "
+"[extra2]Default: %(default)s"
+msgstr ""
+"包含用于地理参照的地面控制点的文件的路径。该文件需要使用以下格式：EPSG:<code>"
+"或<+proj definition>geo_x geo_y geo_z im_x im_y image_name[gcp_name][extra1]"
+"[extra2]默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:72
+#, python-format
+msgid ""
+"Do not use GPU acceleration, even if it's available. Default: %(default)s"
+msgstr "不要使用GPU加速，即便是可用的情况下。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:73
+#, python-format
+msgid ""
+"Automatically compute image masks using AI to remove the sky. Experimental. "
+"Default: %(default)s"
+msgstr "使用AI自动计算图像蒙版以移除天空 (实验性)。默认值:%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:74
+#, python-format
+msgid ""
+"Use a full 3D mesh to compute the orthophoto instead of a 2.5D mesh. This "
+"option is a bit faster and provides similar results in planar areas. "
+"Default: %(default)s"
+msgstr ""
+"使用完整的3D网格来计算正射影像，而不是2.5D网格。这个选项更快一些，并且在平面"
+"区域提供类似的结果。默认值:%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:75
+#, python-format
+msgid ""
+"End processing at this stage. Can be one of: %(choices)s. Default: "
+"%(default)s"
+msgstr "在此阶段结束处理。可选择的值为：%(choices)s。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:76
+#, python-format
+msgid ""
+"Export the georeferenced point cloud in Entwine Point Tile (EPT) format. "
+"Default: %(default)s"
+msgstr ""
+"以 Entwine Point Tile (EPT) 格式导出具有地理参考坐标的点云资料。 默认值： "
+"%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:77
+#, python-format
+msgid ""
+"Skip generation of PDF report. This can save time if you don't need a "
+"report. Default: %(default)s"
+msgstr "跳过生成PDF报告。如果你不需要报告，这可以节省时间。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:78
+#, python-format
+msgid ""
+"Use the camera parameters computed from another dataset instead of "
+"calculating them. Can be specified either as path to a cameras.json file or "
+"as a JSON string representing the contents of a cameras.json file. Default: "
+"%(default)s"
+msgstr ""
+"使用从另一个数据集计算出的摄像机参数，之后就不再计算这些参数。可以指定为摄像"
+"机的路径。json文件或作为一个json字符串表示一个摄像机的内容。json文件。默认值:"
+"%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:79
+#, python-format
+msgid ""
+"The maximum output resolution of extracted video frames in pixels. Default: "
+"%(default)s"
+msgstr "以像素为单位提取的视频帧的最大输出分辨率。默认值:%(default)s"
+
+msgid "Skips dense reconstruction and 3D model generation. It generates an orthophoto directly from the sparse reconstruction. On flat terrain with no objects/structures, turn this on to save time. Default: %(default)s"
+msgstr "跳过稠密重建与三维模型生成，直接从稀疏重建生成正射影像。在地形平坦、无地物结构的场景可开启以节省时间。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:81
+#, python-format
+msgid ""
+"Set this parameter if you want to generate a Google Earth (KMZ) rendering of "
+"the orthophoto. Default: %(default)s"
+msgstr ""
+"如果你想生成谷歌地球（KMZ）正射影像的渲染，请设置此参数。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:82
+#, python-format
+msgid ""
+"When processing multispectral datasets, you can specify the name of the "
+"primary band that will be used for reconstruction. It's recommended to "
+"choose a band which has sharp details and is in focus. Default: %(default)s"
+msgstr ""
+"在处理多光谱数据集时，您可以指定用于重建的主要波段名称。建议选择具有清晰细节"
+"并对焦良好的波段。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:83
+#, python-format
+msgid ""
+"Use images' GPS exif data for reconstruction, even if there are GCPs present."
+"This flag is useful if you have high precision GPS measurements. If there "
+"are no GCPs, this flag does nothing. Default: %(default)s"
+msgstr ""
+"即使GCP数据存在，也请使用图像的GPS exif数据进行重建。这个标志在有高精度的GPS"
+"测量的情况下是有效的。这个标志在没有GCP的情况下什么都不会发生。默认:"
+"%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:84
+#, python-format
+msgid ""
+"Maximum number of frames to extract from video files for processing. Set to "
+"0 for no limit. Default: %(default)s"
+msgstr ""
+"从视频文件中提取用于处理的最大帧数。将其设置为0表示没有限制。默认值"
+"为%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:85
+#, python-format
+msgid ""
+"Choose the algorithm for extracting keypoints and computing descriptors. Can "
+"be one of: %(choices)s. Default: %(default)s"
+msgstr ""
+"选择提取关键点和计算描述符的算法。可以是%(choices)s其中之一。默认是："
+"%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:86
+#, python-format
+msgid ""
+"Keep faces in the mesh that are not seen in any camera. Default:  %(default)s"
+msgstr "将任何照相机都没有拍到的面保持在网格内。默认:%(default)s"
+
+msgid "Matcher algorithm, Fast Library for Approximate Nearest Neighbors or Bag of Words. FLANN is slower, but more stable. BOW is faster, but can sometimes miss valid matches. BRUTEFORCE is very slow but robust. HAMMING is much faster with large datasets but requires a GPU.Can be one of: %(choices)s. Default: %(default)s"
+msgstr "匹配算法：FLANN（快速近似最近邻库）或 BOW（词袋）。FLANN 较慢但更稳定；BOW 更快但可能漏掉有效匹配；BRUTEFORCE 很慢但鲁棒；HAMMING 在大数据集上快得多但需要 GPU。可选值：%(choices)s。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:88
+#, python-format
+msgid ""
+"Simple Morphological Filter elevation threshold parameter (meters). Default: "
+"%(default)s"
+msgstr "简单形态过滤器的标高阈值参数。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:89
+#, python-format
+msgid ""
+"Geometric estimates improve the accuracy of the point cloud by computing "
+"geometrically consistent depthmaps but may not be usable in larger datasets. "
+"This flag disables geometric estimates. Default: %(default)s"
+msgstr ""
+"通过计算几何上一致的深度图来提高点云的精度，但可能不适用于较大的数据集。此标"
+"志禁用几何估计。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:90
+#, python-format
+msgid ""
+"Computes an euclidean raster map for each DEM. The map reports the distance "
+"from each cell to the nearest NODATA value (before any hole filling takes "
+"place). This can be useful to isolate the areas that have been filled. "
+"Default: %(default)s"
+msgstr ""
+"为每个DEM计算欧几里德栅格图。该地图报告从每个单元到最近的NODATA值的距离(在任"
+"何填洞发生之前)。这对于隔离已填充的区域非常有用。默认值:%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:91
+#, python-format
+msgid ""
+"Path to a GeoTIFF DEM or a LAS/LAZ point cloud that the reconstruction "
+"outputs should be automatically aligned to. Experimental. Default: "
+"%(default)s"
+msgstr ""
+"路径到GeoTIFF DEM或LAS/LAZ点云，重建输出应自动对齐 (实验性)。默认值:"
+"%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:92
+#, python-format
+msgid ""
+"Name of dataset (i.e subfolder name within project folder). Default: "
+"%(default)s"
+msgstr "数据集的名称（即项目文件夹中的子文件夹名称）。默认值：%(default)s"
+
+#: app/static/app/js/translations/odm_autogenerated.js:93
+#, python-format
+msgid ""
+"Generate static tiles for orthophotos and DEMs that are suitable for viewers "
+"like Leaflet or OpenLayers. Default: %(default)s"
+msgstr ""
+"为正射影像和DEM生成适用于Leaflet或OpenLayers的静态贴图。默认值：%(default)s"
+
+#: app/static/app/js/translations/plugin_manifest_autogenerated.js:3
+msgid "Compute volume, area and length measurements on Leaflet"
+msgstr "计算传单上的体积、面积和长度测量值"
+
+#: app/static/app/js/translations/plugin_manifest_autogenerated.js:4
+#: app/static/app/js/translations/plugin_manifest_autogenerated.js:5
+msgid "A plugin to create GCP files from images"
+msgstr "从图像创建GCP文件的插件"
+
+#: app/static/app/js/translations/plugin_manifest_autogenerated.js:6
+msgid ""
+"A plugin to add a button for quickly opening OpenStreetMap's iD editor and "
+"setup a TMS basemap."
+msgstr ""
+"快速打开OpenStreet Map的iD编辑器，添加可以设置TMS背景地图的按钮的插件。"
+
+#: app/static/app/js/translations/plugin_manifest_autogenerated.js:7
+msgid "A plugin to upload orthophotos to OpenAerialMap"
+msgstr "将正射影像上传至OpenAerialMap的插件"
+
+#: app/static/app/js/translations/plugin_manifest_autogenerated.js:8
+msgid "Display program version, memory and disk space usage statistics"
+msgstr "显示程序版本、内存和磁盘空间使用统计信息"
+
+#: app/static/app/js/translations/plugin_manifest_autogenerated.js:9
+msgid "Sync accounts from webodm.net"
+msgstr "从webodm.net同步帐户"
+
+#: app/static/app/js/translations/plugin_manifest_autogenerated.js:10
+msgid "Add a fullscreen button to the 2D map view"
+msgstr "向2D地图视图添加全屏按钮"
+
+#: app/static/app/js/translations/plugin_manifest_autogenerated.js:11
+msgid "Compute, preview and export contours from DEMs"
+msgstr "从DEM计算、预览和导出等高线"
+
+#: app/static/app/js/translations/plugin_manifest_autogenerated.js:12
+msgid "Calculate and draw an elevation map based on a task's DEMs"
+msgstr "基于任务的DEM计算并绘制高程地图"
+
+#: app/static/app/js/translations/plugin_manifest_autogenerated.js:13
+msgid "Upload and tile ODM assets with Cesium ion."
+msgstr "通过Cesium ion上传ODM瓦片数据。"
+
+#: app/static/app/js/translations/plugin_manifest_autogenerated.js:14
+msgid "Import images from external sources directly"
+msgstr "外部源导入图像"
+
+#: app/static/app/js/translations/plugin_manifest_autogenerated.js:15
+msgid "Detect changes between two different tasks in the same project."
+msgstr "检测同一项目中两个不同任务之间的更改。"
+
+#: app/static/app/js/translations/potree_autogenerated.js:3
+msgid "Navigation"
+msgstr "导航"
+
+#: app/static/app/js/translations/potree_autogenerated.js:4
+msgid "Appearance"
+msgstr "展示"
+
+#: app/static/app/js/translations/potree_autogenerated.js:5
+msgid "Tools"
+msgstr "工具"
+
+#: app/static/app/js/translations/potree_autogenerated.js:6
+msgid "Measurements"
+msgstr "测量"
+
+#: app/static/app/js/translations/potree_autogenerated.js:7
+msgid "Clipping"
+msgstr "裁剪"
+
+#: app/static/app/js/translations/potree_autogenerated.js:9
+#: app/static/app/js/translations/potree_autogenerated.js:55
+msgid "Materials"
+msgstr "材质"
+
+#: app/static/app/js/translations/potree_autogenerated.js:10
+msgid "Scene"
+msgstr "场景"
+
+#: app/static/app/js/translations/potree_autogenerated.js:11
+msgid "Classification filter"
+msgstr "类别过滤"
+
+#: app/static/app/js/translations/potree_autogenerated.js:12
+msgid "Filters"
+msgstr "过滤"
+
+#: app/static/app/js/translations/potree_autogenerated.js:13
+msgid "Other settings"
+msgstr "其它设置"
+
+#: app/static/app/js/translations/potree_autogenerated.js:14
+msgid "About"
+msgstr "关于"
+
+#: app/static/app/js/translations/potree_autogenerated.js:15
+msgid "Angle measurement"
+msgstr "角度测量"
+
+#: app/static/app/js/translations/potree_autogenerated.js:16
+msgid "Point measurement"
+msgstr "点测量"
+
+#: app/static/app/js/translations/potree_autogenerated.js:17
+msgid "Distance measurement"
+msgstr "距离测量"
+
+#: app/static/app/js/translations/potree_autogenerated.js:18
+msgid "Height measurement"
+msgstr "高度测量"
+
+#: app/static/app/js/translations/potree_autogenerated.js:19
+msgid "Circle measurement"
+msgstr "圆测量"
+
+#: app/static/app/js/translations/potree_autogenerated.js:20
+msgid "Area measurement"
+msgstr "面积测量"
+
+#: app/static/app/js/translations/potree_autogenerated.js:21
+msgid "Volume measurement"
+msgstr "体积测量"
+
+#: app/static/app/js/translations/potree_autogenerated.js:22
+#: app/static/app/js/translations/potree_autogenerated.js:79
+msgid "Height profile"
+msgstr "高度剖面"
+
+#: app/static/app/js/translations/potree_autogenerated.js:23
+msgid "Annotation"
+msgstr "标注"
+
+#: app/static/app/js/translations/potree_autogenerated.js:24
+msgid "Volume clip"
+msgstr "体积裁剪"
+
+#: app/static/app/js/translations/potree_autogenerated.js:25
+msgid "Polygon clip"
+msgstr "多边形剪辑"
+
+#: app/static/app/js/translations/potree_autogenerated.js:26
+msgid "Draw a selection box. Requires you to be in orthographic camera mode!"
+msgstr "绘制一个选择框。要求你处于正投影摄像模式！"
+
+#: app/static/app/js/translations/potree_autogenerated.js:27
+msgid "Clip plane on x axis"
+msgstr "在x轴上剪裁平面"
+
+#: app/static/app/js/translations/potree_autogenerated.js:28
+msgid "Clip plane on y axis"
+msgstr "在y轴上剪裁平面"
+
+#: app/static/app/js/translations/potree_autogenerated.js:29
+msgid "Clip plane on z axis"
+msgstr "在z轴上剪裁平面"
+
+#: app/static/app/js/translations/potree_autogenerated.js:30
+msgid "Remove all measurements"
+msgstr "删除所有测量值"
+
+#: app/static/app/js/translations/potree_autogenerated.js:31
+msgid "Left view"
+msgstr "左视图"
+
+#: app/static/app/js/translations/potree_autogenerated.js:32
+msgid "Righ view"
+msgstr "右视图"
+
+#: app/static/app/js/translations/potree_autogenerated.js:33
+msgid "Front view"
+msgstr "前视图"
+
+#: app/static/app/js/translations/potree_autogenerated.js:34
+msgid "Back view"
+msgstr "后视图"
+
+#: app/static/app/js/translations/potree_autogenerated.js:35
+msgid "Top view"
+msgstr "上视图"
+
+#: app/static/app/js/translations/potree_autogenerated.js:36
+msgid "Bottom view"
+msgstr "下视图"
+
+#: app/static/app/js/translations/potree_autogenerated.js:37
+msgid "Full extent"
+msgstr "全部范围"
+
+#: app/static/app/js/translations/potree_autogenerated.js:38
+msgid "Orbit control"
+msgstr "轨道控制"
+
+#: app/static/app/js/translations/potree_autogenerated.js:39
+msgid "Fly control"
+msgstr "飞行控制"
+
+#: app/static/app/js/translations/potree_autogenerated.js:40
+msgid "Helicopter control"
+msgstr "直升机控制"
+
+#: app/static/app/js/translations/potree_autogenerated.js:41
+msgid "Earth control"
+msgstr "地球控制"
+
+#: app/static/app/js/translations/potree_autogenerated.js:42
+msgid "Perspective camera"
+msgstr "透视照相机"
+
+#: app/static/app/js/translations/potree_autogenerated.js:43
+msgid "Orthographic camera"
+msgstr "正交照相机"
+
+#: app/static/app/js/translations/potree_autogenerated.js:44
+msgid "Navigation cube"
+msgstr "导航立方体"
+
+#: app/static/app/js/translations/potree_autogenerated.js:45
+msgid "Remove all clipping volumes"
+msgstr "移除所有剪裁体积"
+
+#: app/static/app/js/translations/potree_autogenerated.js:46
+msgid "Compass"
+msgstr "罗盘"
+
+#: app/static/app/js/translations/potree_autogenerated.js:47
+msgid "Camera Animation"
+msgstr "相机动画"
+
+#: app/static/app/js/translations/potree_autogenerated.js:48
+msgid "Remove last camera animation"
+msgstr "移除最后一个摄像机动画"
+
+#: app/static/app/js/translations/potree_autogenerated.js:49
+msgid "Point budget"
+msgstr "点数预算"
+
+#: app/static/app/js/translations/potree_autogenerated.js:50
+msgid "Point size"
+msgstr "点大小"
+
+#: app/static/app/js/translations/potree_autogenerated.js:51
+msgid "Minimum size"
+msgstr "最小尺寸"
+
+#: app/static/app/js/translations/potree_autogenerated.js:53
+msgid "Field of view"
+msgstr "视场大小"
+
+#: app/static/app/js/translations/potree_autogenerated.js:54
+msgid "Point sizing"
+msgstr "点尺寸"
+
+#: app/static/app/js/translations/potree_autogenerated.js:56
+msgid "Elevation range"
+msgstr "海拔范围"
+
+#: app/static/app/js/translations/potree_autogenerated.js:57
+msgid "Scalar range"
+msgstr "标量范围"
+
+#: app/static/app/js/translations/potree_autogenerated.js:58
+msgid "Quality"
+msgstr "质量"
+
+#: app/static/app/js/translations/potree_autogenerated.js:59
+msgid "Shape"
+msgstr "形状"
+
+#: app/static/app/js/translations/potree_autogenerated.js:60
+msgid "Radius"
+msgstr "半径"
+
+#: app/static/app/js/translations/potree_autogenerated.js:61
+msgid "Strength"
+msgstr "强度"
+
+#: app/static/app/js/translations/potree_autogenerated.js:64
+msgid "Min node size"
+msgstr "最小节点大小"
+
+#: app/static/app/js/translations/potree_autogenerated.js:65
+msgid "Clip mode"
+msgstr "裁剪模式"
+
+#: app/static/app/js/translations/potree_autogenerated.js:66
+msgid "Speed"
+msgstr "速度"
+
+#: app/static/app/js/translations/potree_autogenerated.js:67
+msgid "Sky"
+msgstr "天空"
+
+#: app/static/app/js/translations/potree_autogenerated.js:68
+msgid "Keep above ground"
+msgstr "保留地面以上"
+
+#: app/static/app/js/translations/potree_autogenerated.js:69
+msgid "Box"
+msgstr "盒子"
+
+#: app/static/app/js/translations/potree_autogenerated.js:70
+msgid "Length unit"
+msgstr "长度单位"
+
+#: app/static/app/js/translations/potree_autogenerated.js:71
+msgid "Lock view"
+msgstr "锁定视图"
+
+#: app/static/app/js/translations/potree_autogenerated.js:72
+#: app/static/app/js/translations/potree_autogenerated.js:89
+msgid "Language"
+msgstr "语言"
+
+#: app/static/app/js/translations/potree_autogenerated.js:73
+msgid "Backface Culling"
+msgstr "背面剔除"
+
+#: app/static/app/js/translations/potree_autogenerated.js:74
+msgid "clip"
+msgstr "剪辑"
+
+#: app/static/app/js/translations/potree_autogenerated.js:75
+msgid "show volume"
+msgstr "显示卷"
+
+#: app/static/app/js/translations/potree_autogenerated.js:76
+msgid "show in 3D"
+msgstr "3D显示"
+
+#: app/static/app/js/translations/potree_autogenerated.js:77
+msgid "show on map"
+msgstr "在地图上显示"
+
+#: app/static/app/js/translations/potree_autogenerated.js:78
+msgid "Number of Points"
+msgstr "点数"
+
+#: app/static/app/js/translations/potree_autogenerated.js:80
+msgid "Save LAS(3D)"
+msgstr "保存 LAS(三维)"
+
+#: app/static/app/js/translations/potree_autogenerated.js:81
+msgid "Save CSV(2D)"
+msgstr "保存CSV(二维)"
+
+#: app/static/app/js/translations/potree_autogenerated.js:82
+msgid "Camera Position"
+msgstr "摄像机位置"
+
+#: app/static/app/js/translations/potree_autogenerated.js:83
+msgid "Camera Target"
+msgstr "相机目标"
+
+#: app/static/app/js/translations/potree_autogenerated.js:84
+msgid "Return Number"
+msgstr "返回号码"
+
+#: app/static/app/js/translations/potree_autogenerated.js:85
+msgid "Number of Returns"
+msgstr "返回数量"
+
+#: app/static/app/js/translations/potree_autogenerated.js:86
+msgid "min"
+msgstr "最小"
+
+#: app/static/app/js/translations/potree_autogenerated.js:87
+msgid "max"
+msgstr "最大"
+
+#: app/static/app/js/translations/potree_autogenerated.js:88
+msgid "GPS Time"
+msgstr "GPS时间"
+
+#: coreplugins/annotate/public/ExportAnnotationsDialog.jsx:92
+#: coreplugins/annotate/public/Toolbox.jsx:981
+msgid "Annotations Report"
+msgstr "标注报告"
+
+#: coreplugins/annotate/public/ExportAnnotationsDialog.jsx:100
+msgid "Prepared by:"
+msgstr "编制人："
+
+#: coreplugins/annotate/public/ExportAnnotationsDialog.jsx:106
+msgid "Enter name"
+msgstr "输入名字"
+
+#: coreplugins/annotate/public/ExportAnnotationsDialog.jsx:110
+msgid "Notes:"
+msgstr "注记："
+
+#: coreplugins/annotate/public/ExportAnnotationsDialog.jsx:117
+msgid "Additional notes (optional)"
+msgstr "额外的注记（可选）"
+
+#: coreplugins/annotate/public/Popup.jsx:274
+#, 
+#| msgid "Coordinates"
+msgid "Invalid coordinates"
+msgstr "坐标无效"
+
+#: coreplugins/annotate/public/Popup.jsx:767
+#: coreplugins/measure/public/MeasurePopup.jsx:178
+msgid "Triangulate"
+msgstr "三角测量"
+
+#: coreplugins/annotate/public/Popup.jsx:768
+#: coreplugins/measure/public/MeasurePopup.jsx:179
+msgid "Plane"
+msgstr "飞机"
+
+#: coreplugins/annotate/public/Popup.jsx:769
+#: coreplugins/measure/public/MeasurePopup.jsx:180
+msgid "Average"
+msgstr "平均"
+
+#: coreplugins/annotate/public/Popup.jsx:770
+#: coreplugins/measure/public/MeasurePopup.jsx:181
+msgid "Highest"
+msgstr "最高"
+
+#: coreplugins/annotate/public/Popup.jsx:771
+#: coreplugins/measure/public/MeasurePopup.jsx:182
+msgid "Lowest"
+msgstr "最低"
+
+#: coreplugins/annotate/public/Popup.jsx:778
+#: coreplugins/annotate/public/Popup.jsx:883
+msgid "Length"
+msgstr "长度"
+
+#: coreplugins/annotate/public/Popup.jsx:784
+#: coreplugins/annotate/public/Popup.jsx:889
+#: coreplugins/measure/public/app.jsx:26
+msgid "Area"
+msgstr "面积"
+
+#: coreplugins/annotate/public/Popup.jsx:785
+#: coreplugins/annotate/public/Popup.jsx:895
+msgid "Volume"
+msgstr "体积"
+
+#: coreplugins/annotate/public/Popup.jsx:816
+msgid "Display"
+msgstr "显示"
+
+#: coreplugins/annotate/public/Popup.jsx:850
+msgid "Coordinates"
+msgstr "坐标"
+
+#: coreplugins/annotate/public/Popup.jsx:865
+msgid "Elevation"
+msgstr "高程"
+
+#: coreplugins/annotate/public/Popup.jsx:874
+msgid "Temperature"
+msgstr "温度"
+
+#: coreplugins/annotate/public/Popup.jsx:892
+#: coreplugins/measure/public/app.jsx:27
+msgid "Perimeter"
+msgstr "周长"
+
+#: coreplugins/annotate/public/Popup.jsx:902
+#: coreplugins/annotate/public/Volume3D.jsx:383
+msgid "Cut"
+msgstr "裁剪"
+
+#: coreplugins/annotate/public/Popup.jsx:908
+#: coreplugins/annotate/public/Volume3D.jsx:384
+msgid "Fill"
+msgstr "填充"
+
+#: coreplugins/annotate/public/Popup.jsx:914
+#, 
+#| msgid "Base Surface"
+msgid "Surface"
+msgstr "表面"
+
+#: coreplugins/annotate/public/Popup.jsx:917
+msgid "DSM"
+msgstr "数字地表模型"
+
+#: coreplugins/annotate/public/Popup.jsx:918
+msgid "DTM"
+msgstr "数字高层模型"
+
+#: coreplugins/annotate/public/Popup.jsx:924
+msgid "Base Surface"
+msgstr "基准面"
+
+#: coreplugins/annotate/public/Popup.jsx:932
+msgid "Show 3D"
+msgstr "3D显示"
+
+#: coreplugins/annotate/public/Popup.jsx:938
+#, 
+#| msgid "Custom"
+msgid "Custom Z"
+msgstr "自定义 Z"
+
+#: coreplugins/annotate/public/Popup.jsx:960
+msgid "3D view error"
+msgstr "3D 视图错误"
+
+#: coreplugins/annotate/public/Popup.jsx:970
+msgid "No images found at this location"
+msgstr "此处未找到图像"
+
+#: coreplugins/annotate/public/Popup.jsx:992
+msgid "Previous"
+msgstr "上一页"
+
+#: coreplugins/annotate/public/Popup.jsx:994
+msgid "Next"
+msgstr "继续"
+
+#: coreplugins/annotate/public/Toolbox.jsx:798
+#: coreplugins/annotate/public/Toolbox.jsx:953
+msgid "Point"
+msgstr "点"
+
+#: coreplugins/annotate/public/Toolbox.jsx:800
+#: coreplugins/annotate/public/Toolbox.jsx:939
+msgid "Line"
+msgstr "线"
+
+#: coreplugins/annotate/public/Toolbox.jsx:802
+#: coreplugins/annotate/public/Toolbox.jsx:946
+msgid "Polygon"
+msgstr "多边形"
+
+#: coreplugins/annotate/public/Toolbox.jsx:804
+msgid "Inspection"
+msgstr "检查"
+
+#: coreplugins/annotate/public/Toolbox.jsx:925
+msgid "Select"
+msgstr "选择"
+
+#: coreplugins/annotate/public/Toolbox.jsx:932
+msgid "Inspect"
+msgstr "检查"
+
+#: coreplugins/annotate/public/Toolbox.jsx:960
+msgid "Import GeoJSON"
+msgstr "导入GeoJSON"
+
+#: coreplugins/annotate/public/Toolbox.jsx:970
+msgid "Export Annotations"
+msgstr "导出标注"
+
+#: coreplugins/annotate/public/Toolbox.jsx:983
+msgid "Export to CSV"
+msgstr "导出csv"
+
+#: coreplugins/annotate/public/Volume3D.jsx:385
+msgid "Base"
+msgstr "基准"
+
+#: coreplugins/annotate/public/Volume3D.jsx:387
+msgid "Go Back"
+msgstr "返回"
+
+#: coreplugins/annotate/public/Volume3D.jsx:388
+msgid "Back"
+msgstr "向后"
+
+#: coreplugins/contours/public/Contours.jsx:37
+#: coreplugins/contours/public/ContoursPanel.jsx:429
+msgid "Contours"
+msgstr "等高线"
+
+#: coreplugins/contours/public/ContoursPanel.jsx:74
+msgid ""
+"No DSM or DTM is available. To export contours, make sure to process a task "
+"with either the --dsm or --dtm option checked."
+msgstr ""
+"没有可用的DSM或DTM。要导出等高线，请确保在处理任务时选中--dsm或--dtm选项。"
+
+#: coreplugins/contours/public/ContoursPanel.jsx:78
+#: coreplugins/objdetect/public/ObjDetectPanel.jsx:51
+msgid ""
+"Cannot retrieve information for task. Are you are connected to the internet?"
+msgstr "无法检索任务的信息。您是否已连接到internet？"
+
+#: coreplugins/contours/public/ContoursPanel.jsx:178
+msgid "Elevation:"
+msgstr "高程："
+
+#: coreplugins/contours/public/ContoursPanel.jsx:290
+msgid "Minimal"
+msgstr "最小化"
+
+#: coreplugins/contours/public/ContoursPanel.jsx:292
+msgid "Aggressive"
+msgstr "积极"
+
+#: coreplugins/contours/public/ContoursPanel.jsx:318
+msgid "Interval:"
+msgstr "间隔时间："
+
+#: coreplugins/contours/public/ContoursPanel.jsx:328
+#: coreplugins/contours/public/ContoursPanel.jsx:355
+msgid "Value:"
+msgstr "值："
+
+#: coreplugins/contours/public/ContoursPanel.jsx:336
+msgid "Layer:"
+msgstr "图层："
+
+#: coreplugins/contours/public/ContoursPanel.jsx:345
+msgid "Simplify:"
+msgstr "简化："
+
+#: coreplugins/contours/public/ContoursPanel.jsx:363
+msgid "SRS:"
+msgstr "空间参考系（SRS）："
+
+#: coreplugins/contours/public/ContoursPanel.jsx:391
+msgid "Preview"
+msgstr "预览"
+
+#: coreplugins/contours/public/ContoursPanel.jsx:396
+msgid "Export"
+msgstr "导出"
+
+#: coreplugins/lightning/public/CloudLogin.jsx:44
+#: coreplugins/lightning/public/CloudLogin.jsx:47
+#: coreplugins/lightning/public/ShareDialog.jsx:116
+#, 
+#| msgid "Failed to complete upload. Try again later."
+msgid "Invalid response. Try again later."
+msgstr "响应无效，请稍后重试。"
+
+#: coreplugins/lightning/public/CloudLogin.jsx:78
+msgid "Invalid password. Do you need to reset it?"
+msgstr "密码无效。是否需要重置密码？"
+
+#: coreplugins/lightning/public/CloudLogin.jsx:83
+#: coreplugins/lightning/public/Login.jsx:62
+msgid "Cannot login. Invalid response:"
+msgstr "无法登录。无效响应："
+
+#: coreplugins/lightning/public/CloudLogin.jsx:86
+#: coreplugins/lightning/public/Login.jsx:66
+msgid ""
+"Cannot login. Please make sure you are connected to the internet, or try "
+"again in an hour."
+msgstr "无法登录。请确保您已连接到internet，或在一小时后重试。"
+
+msgid "Your Lightning cloud platform account is not active yet. To activate it, visit %(link)s and make sure you can access the cloud platform, then try again."
+msgstr "你的 Lightning 云平台账户尚未激活。请访问 %(link)s 并确认可访问云平台，然后重试。"
+
+#: coreplugins/lightning/public/CloudLogin.jsx:114
+msgid "Please confirm the password of your Lightning account to continue:"
+msgstr "请确认你的 Lightning 账户密码以继续："
+
+#: coreplugins/lightning/public/CloudLogin.jsx:118
+#: coreplugins/lightning/public/Login.jsx:103
+msgid "Password"
+msgstr "密码"
+
+#: coreplugins/lightning/public/CloudLogin.jsx:119
+msgid "switch"
+msgstr "切换"
+
+#: coreplugins/lightning/public/CloudLogin.jsx:127
+#, 
+#| msgid "Forgot password?"
+msgid "Reset password"
+msgstr "重置密码"
+
+#: coreplugins/lightning/public/CloudLogin.jsx:133
+#, 
+#| msgid "Password"
+msgid "Confirm Password"
+msgstr "确认密码"
+
+#: coreplugins/lightning/public/CostEstimateItem.jsx:113
+msgid "Cannot retrieve estimate. Try again later."
+msgstr "无法检索估计值。请稍后再试。"
+
+#: coreplugins/lightning/public/CostEstimateItem.jsx:116
+msgid "Cannot retrieve estimate. Check parameters or try again later."
+msgstr "无法检索估计值。请检查参数或稍后再试。"
+
+#: coreplugins/lightning/public/CostEstimateItem.jsx:149
+msgid "Credits Estimate"
+msgstr "信用评估"
+
+#: coreplugins/lightning/public/Dashboard.jsx:43
+msgid "Loading dashboard..."
+msgstr "正在加载任务列表..."
+
+#: coreplugins/lightning/public/Dashboard.jsx:61
+msgid ""
+"Cannot load lightning dashboard. Are you running the latest version of "
+"WebODM?"
+msgstr "无法加载lightning仪表板。您是否正在运行最新版本的WebODM？"
+
+#: coreplugins/lightning/public/Dashboard.jsx:65
+msgid ""
+"Cannot load lightning dashboard. Please make sure you are connected to the "
+"internet, or try again in an hour."
+msgstr "无法加载lightning仪表板。请确保您已连接到internet，或在一小时后重试。"
+
+#: coreplugins/lightning/public/Dashboard.jsx:91
+msgid "Cannot sync nodes. Are you connected to the internet?"
+msgstr "无法同步节点。你连接到互联网了吗？"
+
+#: coreplugins/lightning/public/Dashboard.jsx:99
+msgid "Logging out…"
+msgstr "注销…"
+
+#: coreplugins/lightning/public/Dashboard.jsx:105
+#: coreplugins/lightning/public/Dashboard.jsx:110
+msgid "Cannot logout:"
+msgstr "无法注销："
+
+#: coreplugins/lightning/public/Dashboard.jsx:146
+msgid "credits"
+msgstr "信用"
+
+#: coreplugins/lightning/public/Dashboard.jsx:148
+msgid "Unlimited"
+msgstr "无限的"
+
+#: coreplugins/lightning/public/Dashboard.jsx:161
+msgid "Balance:"
+msgstr "余额："
+
+#: coreplugins/lightning/public/Dashboard.jsx:162
+msgid "Buy Credits"
+msgstr "购买积分"
+
+#: coreplugins/lightning/public/Dashboard.jsx:163
+msgid "Refresh Balance"
+msgstr "刷新余额"
+
+#: coreplugins/lightning/public/Dashboard.jsx:166
+msgid "Hello,"
+msgstr "你好"
+
+#: coreplugins/lightning/public/Dashboard.jsx:171
+msgid "Synced Nodes"
+msgstr "同步节点"
+
+#: coreplugins/lightning/public/Dashboard.jsx:179
+msgid "Resync"
+msgstr "重新同步"
+
+#: coreplugins/lightning/public/Dashboard.jsx:185
+msgid "Share Buttons"
+msgstr "分享按钮"
+
+#: coreplugins/lightning/public/Dashboard.jsx:187
+#, 
+#| msgid "Enabled"
+msgid "Disabled"
+msgstr "已禁用"
+
+#: coreplugins/lightning/public/Dashboard.jsx:189
+msgid "Toggle"
+msgstr "切换"
+
+#: coreplugins/lightning/public/Dashboard.jsx:198
+msgid "Dashboard"
+msgstr "任务列表"
+
+#: coreplugins/lightning/public/Dashboard.jsx:204
+msgid "Logout"
+msgstr "退出登录"
+
+#: coreplugins/lightning/public/Login.jsx:96
+msgid "E-mail Address"
+msgstr "邮箱地址"
+
+#: coreplugins/lightning/public/Login.jsx:110
+msgid "Don't have an account?"
+msgstr "你没有账户吗？"
+
+#: coreplugins/lightning/public/Login.jsx:111
+msgid "Forgot password?"
+msgstr "忘记密码？"
+
+#: coreplugins/lightning/public/Login.jsx:116
+msgid "Login and Sync"
+msgstr "登录和同步"
+
+#: coreplugins/lightning/public/ShareDialog.jsx:119
+#, 
+#| msgid "Cannot create new task. Please try again later."
+msgid "Cannot communicate with Lightning's cloud platform. Try again later."
+msgstr "无法连接 Lightning 云平台，请稍后重试。"
+
+#: coreplugins/lightning/public/ShareDialog.jsx:150
+#, 
+#| msgid "Cannot retrieve estimate. Try again later."
+msgid "Cannot calculate size. Try again later."
+msgstr "无法计算大小，请稍后重试。"
+
+#: coreplugins/lightning/public/ShareDialog.jsx:193
+#, 
+#| msgid "Cannot retrieve estimate. Try again later."
+msgid "Service not available. Try again later."
+msgstr "服务不可用，请稍后重试。"
+
+#: coreplugins/lightning/public/ShareDialog.jsx:196
+#, 
+#| msgid "Cannot retrieve estimate. Try again later."
+msgid "Cannot verify credentials. Try again later."
+msgstr "无法校验凭据，请稍后重试。"
+
+#: coreplugins/lightning/public/ShareDialog.jsx:263
+#, 
+#| msgid "Invalid response: %(error)s"
+msgid "Invalid response"
+msgstr "响应无效"
+
+#: coreplugins/lightning/public/ShareDialog.jsx:266
+#, 
+#| msgid "Cannot create new task. Please try again later."
+msgid "Cannot share. Please try again in a bit."
+msgstr "无法分享，请稍后再试。"
+
+#: coreplugins/lightning/public/ShareDialog.jsx:278
+msgid "Checking your credentials..."
+msgstr "正在校验凭据..."
+
+#: coreplugins/lightning/public/ShareDialog.jsx:287
+#, 
+#| msgid "Creating project..."
+msgid "Retrieving your projects..."
+msgstr "正在获取项目..."
+
+msgid "Your Lightning account does not have permanent cloud storage. You can still share, but data will be deleted shortly after upload."
+msgstr "你的 Lightning 账户没有永久云存储。仍可分享，但数据会在上传后不久被删除。"
+
+#: coreplugins/lightning/public/ShareDialog.jsx:313
+#, 
+#| msgid "Created on"
+msgid "Create New"
+msgstr "新建"
+
+#: coreplugins/lightning/public/ShareDialog.jsx:329
+msgid "All Assets + Original Images"
+msgstr "所有成果 + 原始影像"
+
+#: coreplugins/lightning/public/ShareDialog.jsx:330
+msgid "Only"
+msgstr "仅"
+
+#: coreplugins/lightning/public/ShareDialog.jsx:342
+msgid "Size exceeds available storage quota"
+msgstr "大小超出可用存储配额"
+
+#: coreplugins/lightning/public/ShareDialog.jsx:355
+#, 
+#| msgid "Select"
+msgid "Select All"
+msgstr "全选"
+
+#: coreplugins/lightning/public/ShareDialog.jsx:359
+msgid "Deselect All"
+msgstr "取消全选"
+
+#: coreplugins/lightning/public/ShareDialog.jsx:389
+#, 
+#| msgid "Lightning"
+msgid "Share with Lightning"
+msgstr "通过 Lightning 分享"
+
+#: coreplugins/lightning/public/ShareDialog.jsx:392
+#, 
+#| msgid "Saving..."
+msgid "Sharing..."
+msgstr "正在分享..."
+
+#: coreplugins/lightning/public/app.jsx:42
+msgid "Lightning"
+msgstr "Lightning"
+
+msgid "Lightning is a cloud service built by WebODM developers that allows you to:"
+msgstr "Lightning 是由 WebODM 开发者构建的云服务，可让你："
+
+msgid "Quickly process datasets with high performance servers powered by the %(link)s photogrammetry engine"
+msgstr "使用由 %(link)s 摄影测量引擎驱动的高性能服务器快速处理数据集"
+
+#: coreplugins/lightning/public/app.jsx:49
+msgid "Easily share public links to your datasets"
+msgstr "轻松分享数据集的公开链接"
+
+#: coreplugins/lightning/public/app.jsx:51
+msgid "register"
+msgstr "注册"
+
+#: coreplugins/lightning/public/app.jsx:52
+#, python-format
+msgid ""
+"Below you can enter your %(link)s credentials to sync your account and "
+"automatically setup a new processing node. If you don't have an account, you "
+"can %(register)s for free."
+msgstr ""
+"您可以在下方输入您的%(link)s凭据来同步您的账户并自动设置新的处理节点。如果您"
+"没有账户，您可以%(register)s免费注册。"
+
+#: coreplugins/measure/public/MeasurePopup.jsx:185
+msgid "Perimeter:"
+msgstr "周长："
+
+#: coreplugins/measure/public/MeasurePopup.jsx:187
+#: coreplugins/measure/public/MeasurePopup.jsx:190
+#: coreplugins/measure/public/MeasurePopup.jsx:200
+msgid "Volume:"
+msgstr "体积："
+
+#: coreplugins/measure/public/MeasurePopup.jsx:187
+msgid "computing…"
+msgstr "计算中…"
+
+#: coreplugins/measure/public/MeasurePopup.jsx:191
+msgid "Base surface:"
+msgstr "基准面："
+
+#: coreplugins/measure/public/app.jsx:19
+msgid "Measure volume, area and length"
+msgstr "测量体积、面积和长度"
+
+#: coreplugins/measure/public/app.jsx:20
+msgid "Measurement"
+msgstr "测量"
+
+#: coreplugins/measure/public/app.jsx:21
+msgid "Measure"
+msgstr "测量"
+
+#: coreplugins/measure/public/app.jsx:22
+msgid "Create a new measurement"
+msgstr "创建新的度量值"
+
+#: coreplugins/measure/public/app.jsx:23
+msgid "Start creating a measurement by adding points to the map"
+msgstr "通过向地图添加点开始创建测量"
+
+#: coreplugins/measure/public/app.jsx:24
+msgid "Finish measurement"
+msgstr "完成测量"
+
+#: coreplugins/measure/public/app.jsx:25
+msgid "Last point"
+msgstr "最后一点"
+
+#: coreplugins/measure/public/app.jsx:28
+msgid "Point location"
+msgstr "点位置"
+
+#: coreplugins/measure/public/app.jsx:29
+msgid "Linear measurement"
+msgstr "线性度量"
+
+#: coreplugins/measure/public/app.jsx:30
+msgid "Path distance"
+msgstr "路径距离"
+
+#: coreplugins/measure/public/app.jsx:31
+msgid "Center on this area"
+msgstr "区域中心"
+
+#: coreplugins/measure/public/app.jsx:32
+msgid "Center on this line"
+msgstr "线段中点"
+
+#: coreplugins/measure/public/app.jsx:33
+msgid "Center on this location"
+msgstr "以这个位置为中心"
+
+#: coreplugins/measure/public/app.jsx:42
+msgid "Sq Feet"
+msgstr "平方英尺"
+
+#: coreplugins/measure/public/app.jsx:43
+msgid "Sq Meters"
+msgstr "平方米"
+
+#: coreplugins/measure/public/app.jsx:44
+msgid "Sq Miles"
+msgstr "平方英里"
+
+#: coreplugins/measure/public/app.jsx:65
+msgid "Export Measurements"
+msgstr "导出测量值"
+
+#: coreplugins/objdetect/public/ObjDetect.jsx:37
+#: coreplugins/objdetect/public/ObjDetectPanel.jsx:221
+msgid "Object Detection"
+msgstr "物体检测"
+
+#: coreplugins/objdetect/public/ObjDetectPanel.jsx:47
+msgid ""
+"No orthophoto is available. To use object detection you need an orthophoto."
+msgstr "没有正射影像可用。若要使用物体检测，您需要一个正射影像。"
+
+#: coreplugins/objdetect/public/ObjDetectPanel.jsx:93
+msgid "Label:"
+msgstr "标签："
+
+#: coreplugins/objdetect/public/ObjDetectPanel.jsx:94
+msgid "Confidence:"
+msgstr "信任："
+
+#: coreplugins/objdetect/public/ObjDetectPanel.jsx:178
+msgid "Cars"
+msgstr "车"
+
+#: coreplugins/objdetect/public/ObjDetectPanel.jsx:179
+msgid "Trees"
+msgstr "树"
+
+#: coreplugins/objdetect/public/ObjDetectPanel.jsx:180
+msgid "Athletic Facilities"
+msgstr "运动设施"
+
+#: coreplugins/objdetect/public/ObjDetectPanel.jsx:181
+msgid "Boats"
+msgstr "船"
+
+#: coreplugins/objdetect/public/ObjDetectPanel.jsx:182
+msgid "Planes"
+msgstr "飞机"
+
+#: coreplugins/objdetect/public/ObjDetectPanel.jsx:199
+msgid "Detect"
+msgstr "查明"
+
+#: coreplugins/objdetect/public/ObjDetectPanel.jsx:204
+msgid "Count:"
+msgstr "数量："
+
+msgid "Matcher algorithm, Fast Library for Approximate Nearest Neighbors or Bag of Words. FLANN is slower, but more stable. BOW is faster, but can sometimes miss valid matches. BRUTEFORCE is very slow but robust.Can be one of: %(choices)s. Default: %(default)s"
+msgstr "匹配算法：FLANN（快速近似最近邻库）或 BOW（词袋）。FLANN 较慢但更稳定；BOW 更快但可能漏掉有效匹配；BRUTEFORCE 很慢但鲁棒。可选值：%(choices)s。默认值：%(default)s"
+
+msgid "Choose the structure from motion algorithm. For aerial datasets, if camera GPS positions and angles are available, triangulation can generate better results. For planar scenes captured at fixed altitude with nadir-only images, planar can be much faster. Can be one of: %(choices)s. Default: %(default)s"
+msgstr "选择运动恢复结构（SfM）算法。对航空数据集，若有相机 GPS 位置与姿态，三角化效果更好；对固定高度、仅下视影像的平面场景，planar 更快。可选值：%(choices)s。默认值：%(default)s"
+
+msgid "Skips dense reconstruction and 3D model generation. It generates an orthophoto directly from the sparse reconstruction. If you just need an orthophoto and do not need a full 3D model, turn on this option. Default: %(default)s"
+msgstr "跳过稠密重建与三维模型生成，直接从稀疏重建生成正射影像。若只需要正射影像、不需要完整三维模型，请启用此选项。默认值：%(default)s"
+
+msgid "Build orthophoto overviews for faster display in programs such as QGIS. Default: %(default)s"
+msgstr "为正射影像构建金字塔概览，便于在 QGIS 等软件中快速显示。默认值：%(default)s"
+
+msgid "During the orthophoto merging, skip expensive blending operation: %(default)s"
+msgstr "正射影像合并时跳过耗时的混合（blending）操作：%(default)s"
+
+msgid "Perform ground rectification on the point cloud. This means that wrongly classified ground points will be re-classified and gaps will be filled. Useful for generating DTMs. Default: %(default)s"
+msgstr "对点云进行地面校正：重新分类误判的地面点并填补空洞，适用于生成数字地形模型（DTM）。默认值：%(default)s"
+
+msgid "When processing multispectral datasets, ODM will automatically align the images for each band. If the images have been postprocessed and are already aligned, use this option. Default: %(default)s"
+msgstr "处理多光谱数据集时，ODM 会自动对齐各波段影像。若影像已经后处理并对齐，可使用此选项。默认值：%(default)s"
+
+msgid "3d-tiles"
+msgstr "3D 瓦片"
+
+msgid "auto-boundary"
+msgstr "自动裁边"
+
+msgid "auto-boundary-distance"
+msgstr "自动裁边距离"
+
+msgid "bg-removal"
+msgstr "背景去除"
+
+msgid "boundary"
+msgstr "边界"
+
+msgid "build-overviews"
+msgstr "构建金字塔"
+
+msgid "camera-lens"
+msgstr "相机镜头"
+
+msgid "cameras"
+msgstr "相机参数"
+
+msgid "cog"
+msgstr "COG 云优化 GeoTIFF"
+
+msgid "crop"
+msgstr "裁剪"
+
+msgid "dem-decimation"
+msgstr "DEM 抽稀"
+
+msgid "dem-euclidean-map"
+msgstr "DEM 欧氏距离图"
+
+msgid "dem-gapfill-steps"
+msgstr "DEM 补洞步数"
+
+msgid "dem-resolution"
+msgstr "DEM 分辨率"
+
+msgid "dsm"
+msgstr "数字表面模型 (DSM)"
+
+msgid "dtm"
+msgstr "数字地形模型 (DTM)"
+
+msgid "end-with"
+msgstr "结束阶段"
+
+msgid "fast-orthophoto"
+msgstr "快速正射"
+
+msgid "feature-quality"
+msgstr "特征质量"
+
+msgid "feature-type"
+msgstr "特征类型"
+
+msgid "force-gps"
+msgstr "强制 GPS"
+
+msgid "gltf"
+msgstr "glTF 模型"
+
+msgid "gps-accuracy"
+msgstr "GPS 精度"
+
+msgid "gps-z-offset"
+msgstr "GPS 高程偏移"
+
+msgid "ignore-gsd"
+msgstr "忽略 GSD"
+
+msgid "matcher-neighbors"
+msgstr "匹配邻域数"
+
+msgid "matcher-order"
+msgstr "匹配顺序"
+
+msgid "matcher-type"
+msgstr "匹配器类型"
+
+msgid "max-concurrency"
+msgstr "最大并发"
+
+msgid "merge"
+msgstr "合并项目"
+
+msgid "merge-skip-blending"
+msgstr "合并时跳过混合"
+
+msgid "mesh-octree-depth"
+msgstr "网格八叉树深度"
+
+msgid "mesh-size"
+msgstr "网格面数"
+
+msgid "min-num-features"
+msgstr "最少特征点数"
+
+msgid "no-gpu"
+msgstr "禁用 GPU"
+
+msgid "optimize-disk-space"
+msgstr "优化磁盘占用"
+
+msgid "orthophoto-compression"
+msgstr "正射压缩格式"
+
+msgid "orthophoto-cutline"
+msgstr "正射切割线"
+
+msgid "orthophoto-kmz"
+msgstr "正射 KMZ"
+
+msgid "orthophoto-no-tiled"
+msgstr "正射不切瓦片"
+
+msgid "orthophoto-png"
+msgstr "正射 PNG"
+
+msgid "orthophoto-resolution"
+msgstr "正射分辨率"
+
+msgid "pc-classify"
+msgstr "点云分类"
+
+msgid "pc-copc"
+msgstr "点云 COPC"
+
+msgid "pc-csv"
+msgstr "点云 CSV"
+
+msgid "pc-ept"
+msgstr "点云 EPT"
+
+msgid "pc-filter"
+msgstr "点云过滤"
+
+msgid "pc-las"
+msgstr "点云 LAS"
+
+msgid "pc-quality"
+msgstr "点云质量"
+
+msgid "pc-rectify"
+msgstr "点云地面校正"
+
+msgid "pc-sample"
+msgstr "点云采样"
+
+msgid "pc-skip-geometric"
+msgstr "跳过几何校正"
+
+msgid "primary-band"
+msgstr "主波段"
+
+msgid "radiometric-calibration"
+msgstr "辐射定标"
+
+msgid "rerun-from"
+msgstr "从指定阶段重跑"
+
+msgid "rolling-shutter"
+msgstr "卷帘快门"
+
+msgid "rolling-shutter-readout"
+msgstr "卷帘读出时间"
+
+msgid "sfm-algorithm"
+msgstr "空三算法"
+
+msgid "sfm-no-partial"
+msgstr "不做部分空三"
+
+msgid "skip-3dmodel"
+msgstr "跳过三维模型"
+
+msgid "skip-band-alignment"
+msgstr "跳过波段对齐"
+
+msgid "skip-orthophoto"
+msgstr "跳过正射"
+
+msgid "skip-report"
+msgstr "跳过报告"
+
+msgid "sky-removal"
+msgstr "天空去除"
+
+msgid "sm-cluster"
+msgstr "集群分割"
+
+msgid "sm-no-align"
+msgstr "分割不对齐"
+
+msgid "smrf-scalar"
+msgstr "SMRF 标量"
+
+msgid "smrf-slope"
+msgstr "SMRF 坡度"
+
+msgid "smrf-threshold"
+msgstr "SMRF 阈值"
+
+msgid "smrf-window"
+msgstr "SMRF 窗口"
+
+msgid "split"
+msgstr "分块"
+
+msgid "split-overlap"
+msgstr "分块重叠"
+
+msgid "texturing-keep-unseen-faces"
+msgstr "保留不可见面"
+
+msgid "texturing-single-material"
+msgstr "单一材质纹理"
+
+msgid "texturing-skip-global-seam-leveling"
+msgstr "跳过全局接缝匀色"
+
+msgid "tiles"
+msgstr "瓦片"
+
+msgid "use-3dmesh"
+msgstr "使用三维网格"
+
+msgid "use-exif"
+msgstr "使用 EXIF"
+
+msgid "use-fixed-camera-params"
+msgstr "固定相机参数"
+
+msgid "use-hybrid-bundle-adjustment"
+msgstr "混合光束法平差"
+
+msgid "video-limit"
+msgstr "视频帧上限"
+
+msgid "video-resolution"
+msgstr "视频分辨率"

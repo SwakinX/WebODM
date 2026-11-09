@@ -1,0 +1,13 @@
+{
+	"name": "Node Fleet",
+	"webodmMinVersion": "0.7.1",
+	"description": "NodeODX 节点集群管理面板：资源一览、节点控制台快捷跳转、节点任务查看与手动清理",
+	"version": "0.1.0",
+	"author": "ODX 便携包项目",
+	"email": "",
+	"repository": "",
+	"tags": ["nodes", "cluster"],
+	"homepage": "",
+	"experimental": false,
+	"deprecated": false
+}

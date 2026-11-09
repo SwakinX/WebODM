@@ -1,0 +1,54 @@
+name: webodm3
+
+services:
+  db:
+    image: webodm/webodm_db
+    container_name: webodm3-db
+    expose:
+      - "5432"
+    volumes:
+      # 命名卷由 compose 项目名决定（webodm3_webodm3_dbdata），不要改名，否则会"丢数据"
+      - webodm3_dbdata:/var/lib/postgresql/data
+    restart: unless-stopped
+  webapp:
+    image: webodm3-webapp:zh
+    container_name: webodm3-webapp
+    entrypoint: /bin/bash -c "service cron start && chmod +x /webodm/*.sh && /bin/bash -c \"/webodm/wait-for-postgres.sh db /webodm/wait-for-it.sh -t 0 broker:6379 -- /webodm/start.sh\""
+    volumes:
+      - webodm3_appmedia:/webodm/app/media
+    ports:
+      - "8020:8000/tcp"
+    depends_on:
+      - db
+      - broker
+      - worker
+    environment:
+      - WO_PORT=8000
+      - WO_HOST=0.0.0.0
+      - WO_BROKER=redis://broker:6379
+      - WO_SECRET_KEY=${WO_SECRET_KEY:-webodm3-isolated-test-key}
+      - WO_DEFAULT_NODES=0
+      - WEB_CONCURRENCY=2
+    restart: unless-stopped
+  broker:
+    image: redis:7.0.10
+    container_name: webodm3-broker
+    restart: unless-stopped
+  worker:
+    image: webodm3-webapp:zh
+    container_name: webodm3-worker
+    entrypoint: /bin/bash -c "/webodm/wait-for-postgres.sh db /webodm/wait-for-it.sh -t 0 broker:6379 -- /webodm/wait-for-it.sh -t 0 webapp:8000 -- /webodm/worker.sh start"
+    volumes:
+      - webodm3_appmedia:/webodm/app/media
+    depends_on:
+      - db
+      - broker
+    environment:
+      - WO_BROKER=redis://broker:6379
+      - WO_SECRET_KEY=${WO_SECRET_KEY:-webodm3-isolated-test-key}
+      - WEB_CONCURRENCY=2
+    restart: unless-stopped
+
+volumes:
+  webodm3_dbdata:
+  webodm3_appmedia:

@@ -4,6 +4,12 @@ import PropTypes from 'prop-types';
 import $ from 'jquery';
 import { _ } from '../classes/gettext';
 
+// 参数名显示为「中文名 (flag)」：未翻译时仅显示 flag，保证 flag 始终可见
+const formatOptionName = (name) => {
+    const t = _(name);
+    return t === name ? name : `${t} (${name})`;
+};
+
 const warnings = {
     'ignore-gsd': _("You might run out of memory if you use this option.")
 };
@@ -188,7 +194,7 @@ class ProcessingNodeOption extends React.Component {
 
     return (
       <div className="processing-node-option form-inline form-group form-horizontal" ref={this.setTooltips}>
-        <label>{this.props.name} {(!this.isEnumType() && this.props.domain ? `(${this.props.domain})` : "")} <i data-toggle="tooltip" data-placement="bottom" title={this.props.help} onClick={this.handleHelp} className="fa fa-info-circle info-button help-button"></i></label><br/>
+        <label>{formatOptionName(this.props.name)} {(!this.isEnumType() && this.props.domain ? `(${this.props.domain})` : "")} <i data-toggle="tooltip" data-placement="bottom" title={_(this.props.help || '')} onClick={this.handleHelp} className="fa fa-info-circle info-button help-button"></i></label><br/>
         {inputControl}
         {loadFileControl}
         

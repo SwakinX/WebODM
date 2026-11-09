@@ -52,7 +52,8 @@ class TaskIDsSerializer(serializers.BaseSerializer):
 
 class TaskSerializer(serializers.ModelSerializer):
     project = serializers.PrimaryKeyRelatedField(queryset=models.Project.objects.all())
-    processing_node = serializers.PrimaryKeyRelatedField(queryset=ProcessingNode.objects.all()) 
+    # allow_null + 非必填：auto_processing_node=true 时由 worker 分发节点（find_best_available_node）
+    processing_node = serializers.PrimaryKeyRelatedField(queryset=ProcessingNode.objects.all(), allow_null=True, required=False)
     processing_node_name = serializers.SerializerMethodField()
     can_rerun_from = serializers.SerializerMethodField()
     statistics = serializers.SerializerMethodField()

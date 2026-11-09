@@ -1,0 +1,1017 @@
+标题旁的 ✏️{% extends "app/plugins/templates/base.html" %}
+{% load i18n %}
+
+{% block content %}
+{% csrf_token %}
+<div class="nf-page">
+    <div class="nf-page-header">
+        <div>
+            <h2 style="margin: 0;"><i class="fa fa-server" style="color:#2c3e50; margin-right:8px;"></i>节点管理</h2>
+            <div class="nf-sub">集群节点资源、任务与清理的统一运维面板 · 删除类操作仅管理员可用 · 面板 v0.4.1</div>
+        </div>
+        <div class="nf-header-actions">
+            <span class="nf-probe" id="probeHint" style="display:none;"><i class="fa fa-circle-o-notch fa-spin"></i>
+                可用性检测中…</span>
+            <span class="nf-updated" id="lastUpdated"></span>
+            <button class="btn btn-default btn-sm" id="refreshBtn"><i class="fa fa-refresh"></i> 刷新</button>
+        </div>
+    </div>
+
+    <div class="nf-stats" id="statsRow"></div>
+
+    <div id="clusterPanel"></div>
+
+    {% if can_manage %}
+    <div class="nf-panel" id="scanPanel">
+        <div class="nf-panel-head">
+            <i class="fa fa-search" style="color:#18bc9c;"></i> <b>扫描添加节点</b>
+            <span class="nf-hint">探测网段内运行 NodeODX 的机器（TCP 0.5s 超时，/24 约 4 秒）</span>
+        </div>
+        <div class="nf-panel-body">
+            <div class="nf-inputrow">
+                <input type="text" id="scanCidr" class="nf-input" placeholder="网段或 IP，如 192.168.5.0/24">
+                <span class="nf-sep">端口</span>
+                <input type="number" id="scanPort" class="nf-input nf-input-sm" value="3001">
+                <button class="btn btn-primary btn-sm" id="scanBtn"><i class="fa fa-search"></i> 扫描</button>
+            </div>
+            <div id="scanStatus" class="nf-hint" style="margin-top:6px;"></div>
+            <div id="scanResults" style="margin-top:8px;"></div>
+            <div style="border-top: 1px dashed #e3e8ee; margin-top: 10px; padding-top: 10px;">
+                <div class="nf-hint" style="margin-bottom:6px;">或手动添加（跳过扫描，直接登记）：</div>
+                <div class="nf-inputrow">
+                    <input type="text" id="mHost" class="nf-input" placeholder="IP 或主机名" style="width:170px;">
+                    <span class="nf-sep">端口</span>
+                    <input type="number" id="mPort" class="nf-input nf-input-sm" value="3001">
+                    <input type="text" id="mToken" class="nf-input" placeholder="token(如有)" style="width:130px;">
+                    <input type="text" id="mLabel" class="nf-input" placeholder="自定义名称(可选)" style="width:150px;">
+                    <button class="btn btn-default btn-sm" id="mAddBtn"><i class="fa fa-plus"></i> 添加</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div id="nodesWrap"></div>
+</div>
+
+<!-- 任务抽屉：右侧滑出 -->
+<div class="nf-backdrop" id="taskBackdrop"></div>
+<div class="nf-drawer2" id="taskDrawer">
+    <div class="nf-drawer2-head">
+        <b id="drawerTitle">节点任务</b>
+        <button class="nf-close" id="drawerClose">×</button>
+    </div>
+    <div class="nf-drawer2-sub" id="drawerMeta"></div>
+    <div class="nf-drawer2-tools" id="drawerTools"></div>
+    <div class="nf-drawer2-body" id="drawerBody"></div>
+</div>
+
+<style>
+    .nf-page {
+        max-width: 1200px;
+    }
+
+    .nf-page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-bottom: 14px;
+    }
+
+    .nf-sub {
+        color: #8a949e;
+        font-size: 12px;
+        margin-top: 2px;
+    }
+
+    .nf-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .nf-updated {
+        color: #9aa4ae;
+        font-size: 12px;
+    }
+
+    .nf-probe {
+        color: #18bc9c;
+        font-size: 12px;
+    }
+
+    .nf-stats {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+    }
+
+    .nf-stat {
+        flex: 1;
+        min-width: 130px;
+        background: #fff;
+        border: 1px solid #e5e8ec;
+        border-radius: 6px;
+        padding: 10px 14px;
+    }
+
+    .nf-stat .n {
+        font-size: 22px;
+        font-weight: 600;
+        color: #2c3e50;
+        line-height: 1.2;
+    }
+
+    .nf-stat .t {
+        font-size: 12px;
+        color: #8a949e;
+    }
+
+    .nf-stat.online .n {
+        color: #18bc9c;
+    }
+
+    .nf-stat.offline .n {
+        color: #d9534f;
+    }
+
+    .nf-panel {
+        background: #fff;
+        border: 1px solid #e5e8ec;
+        border-radius: 6px;
+        margin-bottom: 16px;
+    }
+
+    .nf-panel-head {
+        padding: 10px 14px;
+        border-bottom: 1px solid #eef1f4;
+        font-size: 13px;
+        color: #2c3e50;
+    }
+
+    .nf-panel-body {
+        padding: 12px 14px;
+    }
+
+    .nf-hint {
+        color: #9aa4ae;
+        font-size: 12px;
+    }
+
+    .nf-act {
+        color: #55606b;
+        font-size: 13px;
+        margin-right: 8px;
+        text-decoration: none;
+    }
+
+    .nf-act:hover {
+        color: #18bc9c;
+        text-decoration: none;
+    }
+
+    .nf-act .fa {
+        margin-right: 2px;
+    }
+
+    .nf-inputrow {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .nf-input {
+        border: 1px solid #ccd4db;
+        border-radius: 4px;
+        padding: 5px 8px;
+        font-size: 13px;
+        width: 240px;
+    }
+
+    .nf-input:focus {
+        outline: none;
+        border-color: #18bc9c;
+    }
+
+    .nf-input-sm {
+        width: 80px;
+    }
+
+    .nf-sep {
+        color: #8a949e;
+        font-size: 13px;
+    }
+
+    .nf-card {
+        background: #fff;
+        border: 1px solid #e5e8ec;
+        border-left: 4px solid #d7dce1;
+        border-radius: 6px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+    }
+
+    .nf-card.on {
+        border-left-color: #18bc9c;
+    }
+
+    .nf-card.off {
+        border-left-color: #d9534f;
+        background: #fafbfc;
+    }
+
+    .nf-card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+    }
+
+    .nf-card-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .nf-card-meta {
+        color: #8a949e;
+        font-size: 12px;
+        margin-bottom: 8px;
+    }
+
+    .nf-card-meta a {
+        color: #18bc9c;
+    }
+
+    .nf-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px 14px;
+        font-size: 12px;
+        color: #55606b;
+    }
+
+    .nf-grid .k {
+        color: #9aa4ae;
+        display: block;
+        margin-bottom: 1px;
+    }
+
+    .nf-card-actions {
+        margin-top: 10px;
+        display: flex;
+        gap: 8px;
+    }
+
+    .nf-btnrow {
+        display: flex;
+        gap: 6px;
+    }
+
+    .nf-err {
+        color: #d9534f;
+        font-size: 12px;
+        margin-top: 4px;
+    }
+
+    .nf-chip {
+        display: inline-block;
+        padding: 1px 9px;
+        border-radius: 9px;
+        font-size: 11px;
+        color: #fff;
+        line-height: 17px;
+    }
+
+    .nf-online {
+        background: #18bc9c;
+    }
+
+    .nf-offline {
+        background: #b4bcc2;
+    }
+
+    .nf-running {
+        background: #337ab7;
+    }
+
+    .nf-queued {
+        background: #f0ad4e;
+    }
+
+    .nf-failed {
+        background: #d9534f;
+    }
+
+    .nf-done {
+        background: #18bc9c;
+    }
+
+    .nf-canceled {
+        background: #b4bcc2;
+    }
+
+    .nf-membar {
+        background: #edf0f2;
+        border-radius: 4px;
+        height: 10px;
+        width: 100%;
+        overflow: hidden;
+        margin-bottom: 2px;
+    }
+
+    .nf-memfill {
+        background: #2c3e50;
+        height: 100%;
+    }
+
+    .nf-memfill.hot {
+        background: #d9534f;
+    }
+
+    /* 右侧任务抽屉 */
+    .nf-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(20, 30, 40, .28);
+        z-index: 2000;
+        display: none;
+    }
+
+    .nf-backdrop.open {
+        display: block;
+    }
+
+    .nf-drawer2 {
+        position: fixed;
+        top: 0;
+        right: -600px;
+        width: 580px;
+        max-width: 94vw;
+        height: 100vh;
+        background: #fff;
+        box-shadow: -8px 0 28px rgba(0, 0, 0, .18);
+        transition: right .22s ease;
+        z-index: 2010;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .nf-drawer2.open {
+        right: 0;
+    }
+
+    .nf-drawer2-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 18px;
+        background: #2c3e50;
+        color: #fff;
+        font-size: 15px;
+        flex: none;
+    }
+
+    .nf-close {
+        background: none;
+        border: none;
+        color: #fff;
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+        opacity: .8;
+    }
+
+    .nf-close:hover {
+        opacity: 1;
+    }
+
+    .nf-drawer2-sub {
+        padding: 8px 18px;
+        color: #8a949e;
+        font-size: 12px;
+        border-bottom: 1px solid #eef1f4;
+        flex: none;
+    }
+
+    .nf-drawer2-tools {
+        padding: 10px 18px 0;
+        flex: none;
+    }
+
+    .nf-drawer2-body {
+        padding: 10px 18px 18px;
+        overflow-y: auto;
+        flex: 1;
+    }
+
+    .nf-table {
+        width: 100%;
+        font-size: 12px;
+    }
+
+    .nf-table th {
+        color: #8a949e;
+        font-weight: 500;
+        text-align: left;
+        padding: 4px 8px;
+        border-bottom: 1px solid #e3e8ee;
+    }
+
+    .nf-table td {
+        padding: 6px 8px;
+        border-bottom: 1px solid #f0f3f5;
+        vertical-align: top;
+    }
+
+    .nf-uuid {
+        font-family: Consolas, monospace;
+        color: #9aa4ae;
+    }
+
+    .nf-progress {
+        background: #edf0f2;
+        border-radius: 3px;
+        height: 8px;
+        width: 70px;
+        display: inline-block;
+        vertical-align: middle;
+        margin-right: 6px;
+        overflow: hidden;
+    }
+
+    .nf-progress>div {
+        background: #18bc9c;
+        height: 100%;
+    }
+
+    .nf-toasts {
+        position: fixed;
+        top: 60px;
+        right: 20px;
+        z-index: 2200;
+    }
+
+    .nf-toast {
+        background: #2c3e50;
+        color: #fff;
+        border-radius: 5px;
+        padding: 9px 14px;
+        font-size: 13px;
+        margin-top: 8px;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, .18);
+        opacity: 0;
+        transition: opacity .25s;
+        max-width: 360px;
+    }
+
+    .nf-toast.show {
+        opacity: 1;
+    }
+
+    .nf-toast.err {
+        background: #d9534f;
+    }
+
+    .nf-toast.ok {
+        background: #18bc9c;
+    }
+
+    .nf-empty {
+        text-align: center;
+        color: #9aa4ae;
+        padding: 34px 0;
+    }
+
+    .nf-empty .fa {
+        font-size: 30px;
+        color: #d7dce1;
+        display: block;
+        margin-bottom: 8px;
+    }
+</style>
+
+<script>
+    (function () {
+        var CAN_MANAGE = {{ can_manage| yesno: 'true,false'
+    }};
+    var STATUS = { 10: ['排队', 'nf-queued'], 20: ['运行中', 'nf-running'], 30: ['失败', 'nf-failed'], 40: ['完成', 'nf-done'], 50: ['已取消', 'nf-canceled'] };
+    var state = { nodes: [], canManage: CAN_MANAGE, openNode: null, probing: false, editLabel: null, lastScan: null, cluster: null, showCfg: false };
+    var csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    function api(path, opts) {
+        opts = opts || {};
+        opts.headers = opts.headers || {};
+        if (opts.method === 'POST') opts.headers['X-CSRFToken'] = csrf;
+        return fetch(path, opts).then(function (r) {
+            return r.json().then(function (j) {
+                if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+                return j;
+            });
+        });
+    }
+    function toast(msg, cls) {
+        var wrap = document.querySelector('.nf-toasts');
+        if (!wrap) { wrap = document.createElement('div'); wrap.className = 'nf-toasts'; document.body.appendChild(wrap); }
+        var t = document.createElement('div');
+        t.className = 'nf-toast ' + (cls || '');
+        t.textContent = msg;
+        wrap.appendChild(t);
+        requestAnimationFrame(function () { t.classList.add('show'); });
+        setTimeout(function () { t.classList.remove('show'); setTimeout(function () { t.remove(); }, 300); }, 4000);
+    }
+    function fmtGB(bytes) {
+        if (bytes == null) return '-';
+        return (bytes / 1073741824).toFixed(1) + ' GB';
+    }
+    function fmtTime(epochMs) {
+        if (!epochMs) return '-';
+        return new Date(epochMs).toLocaleString('zh-CN', { hour12: false });
+    }
+    function fmtDur(ms) {
+        if (ms == null) return '-';
+        var s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+        return (h > 0 ? h + ' 时 ' : '') + m + ' 分';
+    }
+    function chip(text, cls) { return '<span class="nf-chip ' + cls + '">' + esc(text) + '</span>'; }
+    function nodeById(id) {
+        for (var i = 0; i < state.nodes.length; i++) if (state.nodes[i].id === id) return state.nodes[i];
+        return null;
+    }
+
+    /* ---------- 统计条 ---------- */
+    function renderStats() {
+        var rows = state.nodes;
+        var online = rows.filter(function (n) { return n.online; }).length;
+        var queue = rows.reduce(function (a, n) { return a + (n.online ? (n.queueCount || 0) : 0); }, 0);
+        var tiles = [
+            { n: online + ' / ' + rows.length, t: '在线节点', cls: online ? 'online' : (rows.length ? 'offline' : '') },
+            { n: queue, t: '排队 + 运行中任务' },
+            { n: rows.filter(function (n) { return n.online; }).reduce(function (a, n) { return a + (n.cpuCores || 0); }, 0), t: '在线 CPU 核心' }
+        ];
+        var off = rows.filter(function (n) { return !n.online; }).length;
+        if (rows.length) tiles.push({ n: off, t: '离线', cls: off ? 'offline' : '' });
+        document.getElementById('statsRow').innerHTML =
+            (state.probing ? '<div class="nf-stat"><div class="n" style="font-size:14px; color:#18bc9c;"><i class="fa fa-circle-o-notch fa-spin"></i> 检测中</div><div class="t">后台更新资源状态</div></div>' : '') +
+            tiles.map(function (s) {
+                return '<div class="nf-stat ' + (s.cls || '') + '"><div class="n">' + s.n + '</div><div class="t">' + s.t + '</div></div>';
+            }).join('');
+    }
+
+    /* ---------- 节点卡片 ---------- */
+    function memCell(n) {
+        if (n.totalMemory == null || n.availableMemory == null) return '<span class="k">内存</span>' + (state.probing ? '检测中…' : '-');
+        var used = n.totalMemory - n.availableMemory;
+        var pct = Math.round(used / n.totalMemory * 100);
+        return '<span class="k">内存 ' + pct + '%</span><div class="nf-membar"><div class="nf-memfill' + (pct >= 90 ? ' hot' : '') + '" style="width:' + pct + '%"></div></div>' +
+            fmtGB(used) + ' / ' + fmtGB(n.totalMemory);
+    }
+
+    function renderNodes() {
+        var wrap = document.getElementById('nodesWrap');
+        var rows = state.nodes;
+        if (!rows.length) {
+            wrap.innerHTML = '<div class="nf-panel"><div class="nf-empty"><i class="fa fa-server"></i>还没有任何节点。' +
+                (CAN_MANAGE ? '用上方扫描或手动添加。' : '请联系管理员添加。') + '</div></div>';
+            return;
+        }
+        rows = rows.slice().sort(function (a, b) {
+            return (b.online - a.online) || a.label.localeCompare(b.label);
+        });
+        wrap.innerHTML = '<div class="row" style="margin:0 -6px;">' + rows.map(function (n) {
+            var engine = esc(n.engineVersion ? n.engine + ' ' + n.engineVersion : (n.engine || '-'));
+            var title = '<div class="nf-card-head"><span class="nf-card-title">' + chip(n.online ? '在线' : '离线', n.online ? 'nf-online' : 'nf-offline') +
+                ' <span id="nf-title-' + n.id + '">' + esc(n.label) + '</span></span>' +
+                '<span class="nf-btnrow">' +
+                (CAN_MANAGE ? '<button class="btn btn-default btn-xs" title="重命名" onclick="NodeFleet.rename(' + n.id + ')">✏️</button>' +
+                    '<button class="btn btn-default btn-xs" title="单独检测该节点" id="nf-probe-' + n.id + '" onclick="NodeFleet.probeNode(' + n.id + ')">🔄️</button>' : '') +
+                (CAN_MANAGE && n.consoleUrl ? '<a class="btn btn-default btn-xs" href="' + esc(n.consoleUrl) + '" target="_blank" title="打开该节点的管理页面">↗️</a>' : '') +
+                '</span></div>';
+            var meta = '<div class="nf-card-meta">' + esc(n.hostname + ':' + n.port) + ' · ' + engine + '</div>';
+            var grid = '<div class="nf-grid">' +
+                '<div><span class="k">队列 / 并行</span>' + n.queueCount + ' / ' + (n.maxParallelTasks != null ? n.maxParallelTasks : '-') + '</div>' +
+                '<div><span class="k">CPU 核心</span>' + (n.cpuCores != null ? n.cpuCores : '-') + '</div>' +
+                '<div style="grid-column: span 2;">' + memCell(n) + '</div>' +
+                '<div><span class="k">图片上限</span>' + (n.maxImages != null ? n.maxImages : '不限') + '</div>' +
+                '</div>';
+            var err = n.error ? '<div class="nf-err"><i class="fa fa-warning"></i> ' + esc(n.error) + '</div>' : '';
+            var ops = '<div class="nf-card-actions">' +
+                '<button class="btn btn-primary btn-xs" onclick="NodeFleet.toggleTasks(' + n.id + ')"><i class="fa fa-tasks"></i> 任务管理</button>' +
+                (CAN_MANAGE ? '<button class="btn btn-danger btn-xs" onclick="NodeFleet.delNode(' + n.id + ')"><i class="fa fa-trash"></i> 删除节点</button>' : '') +
+                '</div>';
+            return '<div class="col-md-6" style="padding: 0 6px;"><div class="nf-card ' + (n.online ? 'on' : 'off') + '" id="nf-node-' + n.id + '">' +
+                title + meta + grid + err + ops + '</div></div>';
+        }).join('') + '</div>';
+    }
+
+    function renderAll() {
+        state.editLabel = null;
+        renderStats();
+        renderNodes();
+        document.getElementById('lastUpdated').textContent = '更新于 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    }
+
+    /* ---------- 加载：秒开 + 探测 ---------- */
+    function loadNodes(probe, pk) {
+        var url = 'api/nodes' + (probe ? '?probe=1' + (pk ? '&pk=' + pk : '') : '');
+        var full = !!(probe && !pk);   // 全量探测：仅顶部刷新按钮/首次打开；单节点探测不显示全局提示
+        if (full) {
+            state.probing = true;
+            document.getElementById('probeHint').style.display = 'inline';
+        }
+        return api(url).then(function (j) {
+            if (probe && pk) {
+                // 单节点探测：按 id 合并，不整表覆盖
+                var fresh = j.nodes[0];
+                for (var i = 0; i < state.nodes.length; i++) {
+                    if (state.nodes[i].id === fresh.id) { state.nodes[i] = fresh; break; }
+                }
+                saveCache(state.nodes);
+            } else {
+                var prev = {};
+                state.nodes.forEach(function (n) { prev[n.id] = n; });
+                // DB 秒开数据与已有探测数据合并：内存/CPU/并行数保留探测值，不被覆盖为 '-'
+                j.nodes = j.nodes.map(function (n) {
+                    var p = prev[n.id];
+                    if (p && p.fresh) {
+                        n.fresh = true;
+                        n.totalMemory = p.totalMemory;
+                        n.availableMemory = p.availableMemory;
+                        n.cpuCores = p.cpuCores;
+                        n.maxParallelTasks = p.maxParallelTasks;
+                    }
+                    return n;
+                });
+                state.nodes = j.nodes;
+                state.canManage = j.canManage;
+            }
+            if (full) state.probing = false;
+            if (full) document.getElementById('probeHint').style.display = 'none';
+            renderAll();
+            if (state.openNode != null) refreshDrawer(true);
+        }).catch(function (e) {
+            if (full) state.probing = false;
+            document.getElementById('probeHint').style.display = 'none';
+            if (!single) {
+                document.getElementById('nodesWrap').innerHTML = '<div class="nf-panel"><div class="nf-empty"><i class="fa fa-plug"></i>加载失败：' + esc(e.message) + '</div></div>';
+            } else {
+                toast('检测失败：' + e.message, 'err');   // 单节点检测失败不清空列表
+            }
+        });
+    }
+    function refreshAll() {
+        loadNodes(false).then(function () {
+            setTimeout(function () { if (!state.probing) loadNodes(true); }, 300);
+        });
+        loadCluster();
+    }
+
+    /* ---------- ClusterODX 集群 ---------- */
+    function loadCluster() {
+        return api('api/cluster').then(function (j) {
+            state.cluster = j;
+            renderCluster();
+        }).catch(function () { /* 静默 */ });
+    }
+    function settingsForm(url) {
+        return '<div class="nf-inputrow">' +
+            '<input type="text" id="clusterUrl" class="nf-input" placeholder="admin 地址，如 192.168.5.10:10000" style="width:270px;" value="' + esc(url || '') + '">' +
+            '<input type="password" id="clusterPass" class="nf-input" placeholder="admin 密码(未设则留空)" style="width:170px;">' +
+            '<button class="btn btn-primary btn-sm" id="clusterSaveBtn"><i class="fa fa-check"></i> 保存并测试</button></div>';
+    }
+    function renderCluster() {
+        var el = document.getElementById('clusterPanel');
+        if (!el) return;
+        var c = state.cluster;
+        if (!c || (!c.configured && !CAN_MANAGE)) { el.innerHTML = ''; return; }
+        var head, body = '';
+        if (!c.configured) {
+            head = chip('未配置', 'nf-canceled') + ' <b>ClusterODX 集群</b><span class="nf-hint" style="margin-left:8px;">配置后，新添加的节点自动注册进集群（负载均衡 + split-merge 大任务切分）</span>';
+            if (CAN_MANAGE) body = settingsForm(c.url);
+        } else if (c.reachable) {
+            head = chip('已连接', 'nf-online') + ' <b>ClusterODX 集群</b><span class="nf-hint" style="margin-left:8px;">' + esc(c.url) + (c.info && c.info.version ? ' · v' + esc(c.info.version) : '') + '</span>';
+            var rows = (c.nodes || []).map(function (n) {
+                return '<tr><td>' + esc(n.name) + '</td><td>' + chip(n.online ? '在线' : '离线', n.online ? 'nf-online' : 'nf-offline') + '</td><td>' +
+                    n.queue + ' / ' + (n.maxParallel != null ? n.maxParallel : '-') + '</td><td>' + esc(n.version || '-') + '</td><td>' +
+                    (n.locked ? chip('已锁定', 'nf-queued') : (n.autoSpawned ? chip('临时', 'nf-queued') : '')) + '</td></tr>';
+            }).join('');
+            body = (c.nodes || []).length
+                ? '<table class="nf-table"><thead><tr><th>集群成员</th><th>状态</th><th>队列/并行</th><th>版本</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>'
+                : '<div class="nf-hint" style="padding:6px 0;">集群中暂无节点（添加节点时会自动注册，或点下方同步）</div>';
+            if (c.error) body += '<div class="nf-err">成员列表读取失败：' + esc(c.error) + '</div>';
+            if (CAN_MANAGE) {
+                body += '<div style="margin-top:10px;">' +
+                    '<button class="btn btn-default btn-xs" onclick="NodeFleet.clusterSync()"><i class="fa fa-link"></i> 把 WebODM 节点同步进集群</button> ' +
+                    '<button class="btn btn-default btn-xs" onclick="NodeFleet.clusterToggleCfg()"><i class="fa fa-cog"></i> 配置</button></div>';
+                if (state.showCfg) body += '<div style="margin-top:8px;">' + settingsForm(c.url) + '</div>';
+            }
+        } else {
+            head = chip('不可达', 'nf-failed') + ' <b>ClusterODX 集群</b><span class="nf-hint" style="margin-left:8px;">' + esc(c.url) + '</span>';
+            body = '<div class="nf-err">' + esc(c.error) + '</div>';
+            if (CAN_MANAGE) body += '<div style="margin-top:8px;">' + settingsForm(c.url) + '</div>';
+        }
+        el.innerHTML = '<div class="nf-panel"><div class="nf-panel-head">' + head + '</div><div class="nf-panel-body">' + body + '</div></div>';
+        var saveBtn = document.getElementById('clusterSaveBtn');
+        if (saveBtn) saveBtn.addEventListener('click', NodeFleet.clusterSave);
+    }
+
+    /* ---------- 任务抽屉 ---------- */
+    function renderTasks(nodeId, data) {
+        if (state.openNode !== nodeId) return;
+        var node = nodeById(nodeId);
+        document.getElementById('drawerTitle').textContent = '任务管理 · ' + (node ? node.label : nodeId);
+        document.getElementById('drawerMeta').textContent = node ? (node.hostname + ':' + node.port + ' · 共 ' + data.total + ' 个任务，按创建时间倒序') : '';
+        var termCount = data.tasks.filter(function (k) { return k.ok && [30, 40, 50].indexOf(k.statusCode) >= 0; }).length;
+        document.getElementById('drawerTools').innerHTML = (CAN_MANAGE && termCount)
+            ? '<button class="btn btn-warning btn-xs" onclick="NodeFleet.cleanup(' + nodeId + ')"><i class="fa fa-trash"></i> 清理全部终态任务（' + termCount + '）——失败/完成/已取消，排队运行中不受影响</button>'
+            : '<span class="nf-hint">没有可清理的终态任务</span>';
+        var rows = data.tasks.map(function (k) {
+            if (!k.ok) return '<tr><td colspan="7" class="nf-err">读取失败：' + esc(k.error) + '</td></tr>';
+            var st = STATUS[k.statusCode] || ['未知', 'nf-canceled'];
+            var del = CAN_MANAGE ? '<button class="btn btn-danger btn-xs" onclick="NodeFleet.delTask(' + nodeId + ',\'' + k.uuid + '\')">删除</button>' : '';
+            var prog = k.progress != null ? '<div class="nf-progress"><div style="width:' + Math.min(100, Math.round(k.progress)) + '%"></div></div>' + Math.round(k.progress) + '%' : '-';
+            return '<tr>' +
+                '<td><b>' + esc(k.name) + '</b><div class="nf-uuid">' + esc(k.uuid.substring(0, 8)) + '</div>' + (k.errorMessage ? '<div class="nf-err">' + esc(k.errorMessage) + '</div>' : '') + '</td>' +
+                '<td>' + fmtTime(k.dateCreated) + '</td>' +
+                '<td>' + fmtDur(k.processingTime) + '</td>' +
+                '<td>' + chip(st[0], st[1]) + '</td>' +
+                '<td>' + (k.imagesCount != null ? k.imagesCount : '-') + '</td>' +
+                '<td>' + prog + '</td>' +
+                '<td>' + del + '</td></tr>';
+        }).join('');
+        document.getElementById('drawerBody').innerHTML =
+            '<table class="nf-table"><thead><tr><th>任务名</th><th>创建时间</th><th>耗时</th><th>状态</th><th>图片</th><th>进度</th><th></th></tr></thead>' +
+            '<tbody>' + (rows || '<tr><td colspan="7" class="nf-empty" style="padding:14px;">节点上暂无任务</td></tr>') + '</tbody></table>';
+    }
+    function refreshDrawer(silent) {
+        if (state.openNode == null) return;
+        if (!silent) document.getElementById('drawerBody').innerHTML = '<div style="text-align:center; color:#9aa4ae; padding:20px;">加载中…</div>';
+        api('api/node/' + state.openNode + '/tasks').then(function (j) { renderTasks(state.openNode, j); })
+            .catch(function (e) { document.getElementById('drawerBody').innerHTML = '<div class="nf-err" style="padding:12px;">读取失败：' + esc(e.message) + '</div>'; });
+    }
+    function openDrawer(nodeId) {
+        state.openNode = nodeId;
+        var node = nodeById(nodeId);
+        document.getElementById('drawerTitle').textContent = '任务管理 · ' + (node ? node.label : nodeId);
+        document.getElementById('drawerMeta').textContent = node ? (node.hostname + ':' + node.port) : '';
+        document.getElementById('drawerTools').innerHTML = '';
+        document.getElementById('drawerBody').innerHTML = '<div style="text-align:center; color:#9aa4ae; padding:20px;">加载中…</div>';
+        document.getElementById('taskDrawer').classList.add('open');
+        document.getElementById('taskBackdrop').classList.add('open');
+        refreshDrawer();
+    }
+    function closeDrawer() {
+        state.openNode = null;
+        document.getElementById('taskDrawer').classList.remove('open');
+        document.getElementById('taskBackdrop').classList.remove('open');
+    }
+
+    /* ---------- 本地缓存与输入记忆 ---------- */
+    function saveCache(nodes) {
+        try { localStorage.setItem('nf_nodes_cache', JSON.stringify({ ts: Date.now(), nodes: nodes })); } catch (e) { }
+    }
+    function loadCache() {
+        try {
+            var raw = localStorage.getItem('nf_nodes_cache');
+            if (!raw) return null;
+            var j = JSON.parse(raw);
+            return (j && Array.isArray(j.nodes)) ? j : null;
+        } catch (e) { return null; }
+    }
+
+    /* ---------- 扫描 ---------- */
+    function renderScan() {
+        var found = state.lastScan || [];
+        var rows = found.map(function (f, i) {
+            var tag = f.nodeodx ? chip('NodeODX ' + (f.engineVersion || ''), 'nf-done') : chip('非 NodeODX 服务', 'nf-canceled');
+            if (f.existing) tag += ' ' + chip('已添加', 'nf-online');
+            var btn = (f.nodeodx && !f.existing)
+                ? '<input type="text" id="scan-token-' + i + '" placeholder="token(如有)" class="nf-input nf-input-sm" style="width:120px;"> ' +
+                '<button class="btn btn-primary btn-xs" onclick="NodeFleet.addNode(' + i + ')">添加</button>'
+                : '';
+            return '<tr><td>' + esc(f.ip) + ':' + f.port + '</td><td>' + tag + '</td><td style="white-space:nowrap;">' + btn + '</td></tr>';
+        }).join('');
+        var addable = found.filter(function (f) { return f.nodeodx && !f.existing; }).length;
+        document.getElementById('scanResults').innerHTML =
+            '<table class="nf-table"><tbody>' + (rows || '<tr><td class="nf-hint">未发现任何开放端口</td></tr>') + '</tbody></table>' +
+            (addable ? '<button class="btn btn-success btn-xs" style="margin-top:6px;" onclick="NodeFleet.addAll()"><i class="fa fa-plus"></i> 添加全部 NodeODX 节点（' + addable + '）</button>' : '');
+    }
+
+    /* ---------- 对外动作 ---------- */
+    window.NodeFleet = {
+        toggleTasks: function (nodeId) { openDrawer(nodeId); },
+        delTask: function (nodeId, uuid) {
+            if (!confirm('确认删除该任务及其全部文件？此操作不可恢复。')) return;
+            api('api/node/' + nodeId + '/task/' + uuid + '/remove', { method: 'POST' }).then(function () {
+                toast('任务已删除', 'ok');
+                refreshDrawer(true);
+                loadNodes(false);
+            }).catch(function (e) { toast(e.message, 'err'); });
+        },
+        cleanup: function (nodeId) {
+            if (!confirm('确认清理该节点上所有已失败/已完成/已取消的任务？排队与运行中的任务不受影响。')) return;
+            api('api/node/' + nodeId + '/cleanup', { method: 'POST' }).then(function (j) {
+                toast('已删除 ' + j.removed + ' 个任务' + (j.failed.length ? ('，' + j.failed.length + ' 个失败') : ''), j.failed.length ? 'err' : 'ok');
+                refreshDrawer(true);
+                loadNodes(false);
+            }).catch(function (e) { toast('清理失败：' + e.message, 'err'); });
+        },
+        scan: function () {
+            var cidr = document.getElementById('scanCidr').value.trim();
+            var port = document.getElementById('scanPort').value.trim();
+            if (!cidr) { toast('请填写网段或 IP', 'err'); return; }
+            try { localStorage.setItem('nf_scan_cidr', cidr); localStorage.setItem('nf_scan_port', port); } catch (e) { }
+            var btn = document.getElementById('scanBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 扫描中…';
+            document.getElementById('scanStatus').textContent = '';
+            document.getElementById('scanResults').innerHTML = '';
+            api('api/scan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'cidr=' + encodeURIComponent(cidr) + '&port=' + encodeURIComponent(port)
+            }).then(function (j) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa fa-search"></i> 扫描';
+                document.getElementById('scanStatus').textContent = '完成：' + j.scanned + ' 个地址，' + j.found.length + ' 个开放端口';
+                state.lastScan = j.found;
+                renderScan();
+            }).catch(function (e) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa fa-search"></i> 扫描';
+                document.getElementById('scanStatus').textContent = e.message;
+            });
+        },
+        addNode: function (i) {
+            var f = state.lastScan[i];
+            var tokEl = document.getElementById('scan-token-' + i);
+            NodeFleet.doAdd(f.ip, f.port, tokEl ? tokEl.value.trim() : '', '');
+        },
+        addAll: function () {
+            var list = state.lastScan.filter(function (f) { return f.nodeodx && !f.existing; });
+            if (!list.length) return;
+            if (!confirm('确认添加 ' + list.length + ' 个 NodeODX 节点？')) return;
+            var done = 0, fail = 0;
+            list.forEach(function (f) {
+                NodeFleet.doAdd(f.ip, f.port, '', '', function (ok) {
+                    if (++done === list.length) {
+                        toast('批量添加完成' + (fail ? '（' + fail + ' 个失败）' : ''), fail ? 'err' : 'ok');
+                        loadNodes(false).then(function () { loadNodes(true); });
+                    }
+                });
+            });
+        },
+        addManual: function () {
+            var host = document.getElementById('mHost').value.trim();
+            var port = document.getElementById('mPort').value.trim();
+            var token = document.getElementById('mToken').value.trim();
+            var label = document.getElementById('mLabel').value.trim();
+            if (!host) { toast('请填写 IP 或主机名', 'err'); return; }
+            try { localStorage.setItem('nf_manual_host', host); } catch (e) { }
+            NodeFleet.doAdd(host, port, token, label);
+        },
+        rename: function (nodeId) {
+            // 内联编辑：标题原位变输入框，Enter/失焦保存，Esc 取消
+            var n = nodeById(nodeId);
+            if (!n || state.editLabel === nodeId) return;
+            var span = document.getElementById('nf-title-' + nodeId);
+            if (!span) return;
+            state.editLabel = nodeId;
+            span.innerHTML = '<input type="text" class="nf-input" id="nf-label-input" value="' + esc(n.label) + '" style="width:170px; padding:2px 6px;"> ' +
+                '<button class="btn btn-primary btn-xs" onclick="NodeFleet.saveLabel(' + nodeId + ')"><i class="fa fa-check"></i></button> ' +
+                '<button class="btn btn-default btn-xs" onclick="NodeFleet.cancelLabel(' + nodeId + ')"><i class="fa fa-times"></i></button>';
+            var inp = document.getElementById('nf-label-input');
+            inp.focus();
+            inp.select();
+            inp.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') NodeFleet.saveLabel(nodeId);
+                if (e.key === 'Escape') NodeFleet.cancelLabel(nodeId);
+            });
+        },
+        saveLabel: function (nodeId) {
+            var v = document.getElementById('nf-label-input').value.trim();
+            api('api/node/' + nodeId + '/rename', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'label=' + encodeURIComponent(v)
+            }).then(function (j) {
+                toast('已重命名为 ' + j.label, 'ok');
+                renderAll();
+            }).catch(function (e) { toast('重命名失败：' + e.message, 'err'); });
+        },
+        cancelLabel: function (nodeId) {
+            renderAll();
+        },
+        probeNode: function (nodeId) {
+            var btn = document.getElementById('nf-probe-' + nodeId);
+            if (btn) { btn.disabled = true; btn.textContent = '…'; }
+            loadNodes(true, nodeId).then(function () {
+                toast('节点状态已更新', 'ok');
+            }).catch(function (e) { toast('检测失败：' + e.message, 'err'); })
+                .then(function () {
+                    // loadNodes 成功路径会整体重渲染卡片；失败路径卡片保留，恢复按钮文字
+                    var b = document.getElementById('nf-probe-' + nodeId);
+                    if (b) { b.disabled = false; b.textContent = '⟳'; }
+                });
+        },
+        delNode: function (nodeId) {
+            var n = nodeById(nodeId);
+            if (!n) return;
+            var busy = n.boundTasks || 0;
+            var warn = busy > 0 ? ('\n该节点上有 ' + busy + ' 个未完成任务：自动任务将转投其他在线节点，手动指定该节点的任务将等待其恢复。') : '';
+            if (!confirm('确认从 WebODM 删除节点「' + n.label + '」？' + warn + '\n（仅移除登记，不影响节点机器本身运行）')) return;
+            api('api/node/' + nodeId + '/delete', { method: 'POST' }).then(function (j) {
+                toast('节点已删除' + (j.busy ? ('（' + j.busy + ' 个任务已解绑）') : ''), 'ok');
+                if (state.openNode === nodeId) closeDrawer();
+                loadNodes(false);
+            }).catch(function (e) { toast('删除失败：' + e.message, 'err'); });
+        },
+        doAdd: function (ip, port, token, label, cb) {
+            api('api/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'hostname=' + encodeURIComponent(ip) + '&port=' + encodeURIComponent(port) + '&token=' + encodeURIComponent(token || '') + '&label=' + encodeURIComponent(label || '')
+            }).then(function (j) {
+                if (state.lastScan) {
+                    state.lastScan.forEach(function (f) { if (f.ip === ip && f.port === Number(port)) f.existing = true; });
+                    renderScan();
+                }
+                var cmsg = '';
+                if (j.cluster === 'joined') cmsg = '，已加入集群';
+                else if (String(j.cluster).indexOf('failed') === 0) cmsg = '，⚠ 加入集群失败';
+                toast('已添加 ' + ip + ':' + port + cmsg, cmsg ? '' : 'ok');
+                loadNodes(false);
+                loadCluster();
+                if (cb) cb(true);
+            }).catch(function (e) {
+                toast('添加 ' + ip + ':' + port + ' 失败：' + e.message, 'err');
+                if (cb) cb(false);
+            });
+        },
+        clusterSave: function () {
+            var url = document.getElementById('clusterUrl').value.trim();
+            var pass = document.getElementById('clusterPass').value;
+            api('api/cluster/config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'url=' + encodeURIComponent(url) + '&password=' + encodeURIComponent(pass)
+            }).then(function (j) {
+                toast(j.message, j.reachable ? 'ok' : 'err');
+                state.showCfg = !j.reachable;
+                loadCluster();
+            }).catch(function (e) { toast('保存失败：' + e.message, 'err'); });
+        },
+        clusterSync: function () {
+            if (!confirm('把 WebODM 中尚未加入集群的节点全部注册进 ClusterODX？')) return;
+            api('api/cluster/sync', { method: 'POST' }).then(function (j) {
+                toast('同步完成：新增 ' + j.added + '，已在集群 ' + j.skipped + (j.failed.length ? ('，失败 ' + j.failed.length) : ''), j.failed.length ? 'err' : 'ok');
+                loadCluster();
+            }).catch(function (e) { toast('同步失败：' + e.message, 'err'); });
+        },
+        clusterToggleCfg: function () {
+            state.showCfg = !state.showCfg;
+            renderCluster();
+        }
+    };
+
+    document.getElementById('refreshBtn').addEventListener('click', refreshAll);
+    var scanBtn = document.getElementById('scanBtn');
+    if (scanBtn) scanBtn.addEventListener('click', NodeFleet.scan);
+    var mAddBtn = document.getElementById('mAddBtn');
+    if (mAddBtn) mAddBtn.addEventListener('click', NodeFleet.addManual);
+    document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+    document.getElementById('taskBackdrop').addEventListener('click', closeDrawer);
+
+    // 1) 先渲染 localStorage 节点缓存（秒开，无需等网络）
+    var cache = loadCache();
+    if (cache) {
+        state.nodes = cache.nodes;
+        renderAll();
+        document.getElementById('lastUpdated').textContent = '缓存数据 · 更新于 ' + fmtTime(cache.ts);
+    }
+    // 恢复扫描输入记忆
+    try {
+        var sc = localStorage.getItem('nf_scan_cidr');
+        if (sc) document.getElementById('scanCidr').value = sc;
+        var sp = localStorage.getItem('nf_scan_port');
+        if (sp) document.getElementById('scanPort').value = sp;
+        var mh = localStorage.getItem('nf_manual_host');
+        if (mh) document.getElementById('mHost').value = mh;
+    } catch (e) { }
+    // 2) 秒开 DB 数据 → 3) 后台探测更新（探测成功会写回缓存）
+    // 首次打开：全量检测一次；之后 30 秒仅从 DB 静默刷新（不反复探测）
+    refreshAll();
+    setInterval(function () { if (!state.probing) loadNodes(false); }, 30000);
+}) ();
+</script>
+{% endblock %}

@@ -230,6 +230,10 @@ export default class ExportAssetPanel extends React.Component {
     if (epsg == projEPSG) title = projSrsName;
     else if (epsg == "" && projWKT) title = projWKT;
 
+    // CGCS2000 3°带（中央经线版，带号 25-45 ↔ EPSG 4534-4554）：EPSG = 4509 + 带号，中央经线 = 带号 × 3
+    const cgcsZones = [];
+    for (let z = 25; z <= 45; z++) cgcsZones.push({epsg: 4509 + z, cm: z * 3});
+
     let projection = georeferenced ? (<div><div className="row form-group form-inline">
     <label className="col-sm-3 control-label">{_("CRS:")}</label>
     <div className="col-sm-9 ">
@@ -237,6 +241,12 @@ export default class ExportAssetPanel extends React.Component {
         {firstOpt}
         <option value="4326">{_("Lat/Lon")} (EPSG:4326)</option>
         <option value="3857">{_("Web Mercator")} (EPSG:3857)</option>
+        <optgroup label="CGCS2000 (China)">
+          <option value="4490">CGCS2000 经纬度 (EPSG:4490)</option>
+          <optgroup label="CGCS2000 3°带（中央经线）">
+            {cgcsZones.map(z => <option key={z.epsg} value={String(z.epsg)}>CGCS2000 {z.cm}°E (EPSG:{z.epsg})</option>)}
+          </optgroup>
+        </optgroup>
         <option value="custom">{_("Custom")} EPSG</option>
         <option value="proj">{_("Custom")} PROJ</option>
       </select>

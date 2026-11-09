@@ -163,14 +163,14 @@ class EditTaskForm extends React.Component {
           // Have we specified a node?
           if (this.props.task && this.props.task.processing_node){
             if (this.props.task.auto_processing_node){
-              this.selectNodeByKey(lowestQueueNode.key);
+              this.selectNodeByKey("auto");
             }else{
               this.selectNodeByKey(this.props.task.processing_node);
             }
           }else if (this.props.selectedNode){
             this.selectNodeByKey(this.props.selectedNode);
           }else{
-            this.selectNodeByKey(lowestQueueNode.key);
+            this.selectNodeByKey("auto");
           }
 
           this.notifyFormLoaded();
@@ -333,6 +333,13 @@ class EditTaskForm extends React.Component {
   }
 
   selectNodeByKey(key){
+    // auto：worker 每 5 秒把任务派给队列最短的在线节点；
+    // 选项展示借用当前最空闲节点的 available_options，max_images 不做限制
+    if (key === "auto"){
+        const n = this.firstEnabledNode();
+        this.setState({selectedNode: {id: null, key: "auto", label: "自动分配", options: n ? n.options : [], max_images: null, enabled: true, url: ""}});
+        return;
+    }
     let node = this.state.processingNodes.find(node => node.key == key);
     if (node) this.setState({selectedNode: node});
     else{
@@ -616,7 +623,8 @@ class EditTaskForm extends React.Component {
             <label className="col-sm-2 control-label">{_("Processing Node")}</label>
               <div className="col-sm-10">
                 <select className="form-control" value={this.state.selectedNode.key} onChange={this.handleSelectNode}>
-                {this.state.processingNodes.map(node => 
+                <option value="auto" key="auto">自动（分配到队列最短的在线节点）</option>
+                {this.state.processingNodes.map(node =>
                   <option value={node.key} key={node.key} disabled={!node.enabled}>{node.label}</option>
                 )}
                 </select>

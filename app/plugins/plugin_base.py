@@ -262,7 +262,8 @@ class PluginBase(ABC):
         manifest_path = self.get_path("manifest.json")
 
         # Read manifest
-        with open(manifest_path) as manifest_file:
+        # encoding: manifest files are UTF-8; on CJK Windows the default GBK codec would fail
+        with open(manifest_path, encoding='utf-8') as manifest_file:
             self.manifest = json.load(manifest_file)
 
         return self.manifest
