@@ -254,7 +254,7 @@
             var err = n.error ? '<div class="nf-err"><i class="fa fa-warning"></i> ' + esc(n.error) + '</div>' : '';
             var ops = '<div class="nf-card-actions">' +
                 '<button class="btn btn-primary btn-xs" onclick="NodeFleet.toggleTasks(' + n.id + ')"><i class="fa fa-tasks"></i> 任务管理</button>' +
-                '<button class="btn btn-default btn-xs" onclick="NodeFleet.probeNode(' + n.id + ')"><i class="fa fa-refresh" id="nf-probe-' + n.id + '"></i> 检测</button>' +
+                '<button class="btn btn-warning btn-xs" onclick="NodeFleet.probeNode(' + n.id + ', this)"><i class="fa fa-refresh"></i> 检测</button>' +
                 (CAN_MANAGE ? '<button class="btn btn-danger btn-xs" onclick="NodeFleet.delNode(' + n.id + ')"><i class="fa fa-trash"></i> 删除节点</button>' : '') +
                 '</div>';
             return '<div class="col-md-6" style="padding: 0 6px;"><div class="nf-card ' + (n.online ? 'on' : 'off') + '" id="nf-node-' + n.id + '">' +
@@ -546,12 +546,16 @@
         cancelLabel: function (nodeId) {
             renderAll();
         },
-        probeNode: function (nodeId) {
-            var icon = document.getElementById('nf-probe-' + nodeId);
+        probeNode: function (nodeId, btn) {
+            var icon = btn ? btn.querySelector('i') : null;
             if (icon) icon.className = 'fa fa-refresh fa-spin';
             loadNodes(true, nodeId).then(function () {
+                if (icon) icon.className = 'fa fa-refresh';
                 toast('节点状态已更新', 'ok');
-            }).catch(function (e) { toast('检测失败：' + e.message, 'err'); });
+            }).catch(function (e) {
+                if (icon) icon.className = 'fa fa-refresh';
+                toast('检测失败：' + e.message, 'err');
+            });
         },
         delNode: function (nodeId) {
             var n = nodeById(nodeId);
