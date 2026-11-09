@@ -10,9 +10,9 @@
             <div class="nf-sub">集群节点资源、任务与清理的统一运维面板 · 删除类操作仅管理员可用</div>
         </div>
         <div class="nf-header-actions">
-            <span class="nf-probe" id="probeHint" style="display:none;"><i class="fa fa-circle-o-notch fa-spin"></i> 可用性检测中…</span>
+            <span class="nf-probe" id="probeHint" style="display:none;"><i class="fa fa-circle-notch fa-spin"></i> 可用性检测中…</span>
             <span class="nf-updated" id="lastUpdated"></span>
-            <button class="btn btn-default btn-sm" id="refreshBtn"><i class="fa fa-refresh"></i> 刷新</button>
+            <button class="btn btn-default btn-sm" id="refreshBtn"><i class="fa fa-sync"></i> 刷新</button>
         </div>
     </div>
 
@@ -210,7 +210,7 @@
         var off = rows.filter(function (n) { return !n.online; }).length;
         if (rows.length) tiles.push({ n: off, t: '离线', cls: off ? 'offline' : '' });
         document.getElementById('statsRow').innerHTML =
-            (state.probing ? '<div class="nf-stat"><div class="n" style="font-size:14px; color:#18bc9c;"><i class="fa fa-circle-o-notch fa-spin"></i> 检测中</div><div class="t">后台更新资源状态</div></div>' : '') +
+            (state.probing ? '<div class="nf-stat"><div class="n" style="font-size:14px; color:#18bc9c;"><i class="fa fa-circle-notch fa-spin"></i> 检测中</div><div class="t">后台更新资源状态</div></div>' : '') +
             tiles.map(function (s) {
                 return '<div class="nf-stat ' + (s.cls || '') + '"><div class="n">' + s.n + '</div><div class="t">' + s.t + '</div></div>';
             }).join('');
@@ -240,9 +240,9 @@
             var engine = esc(n.engineVersion ? n.engine + ' ' + n.engineVersion : (n.engine || '-'));
             var title = '<div class="nf-card-head"><span class="nf-card-title">' + chip(n.online ? '在线' : '离线', n.online ? 'nf-online' : 'nf-offline') +
                 ' <span id="nf-title-' + n.id + '">' + esc(n.label) + '</span>' +
-                (CAN_MANAGE ? '<button class="btn btn-default btn-xs" title="重命名（直接编辑名称）" onclick="NodeFleet.rename(' + n.id + ')" style="margin-left:6px;"><i class="fa fa-pencil"></i></button>' : '') +
+                (CAN_MANAGE ? '<button class="btn btn-default btn-xs" title="重命名（直接编辑名称）" onclick="NodeFleet.rename(' + n.id + ')" style="margin-left:6px;"><i class="fa fa-pen"></i></button>' : '') +
                 '</span><span>' +
-                (CAN_MANAGE && n.consoleUrl ? '<a class="btn btn-default btn-xs" href="' + esc(n.consoleUrl) + '" target="_blank" title="打开该节点的管理页面"><i class="fa fa-external-link"></i> 节点面板</a>' : '') +
+                (CAN_MANAGE && n.consoleUrl ? '<a class="btn btn-default btn-xs" href="' + esc(n.consoleUrl) + '" target="_blank" title="打开该节点的管理页面"><i class="fa fa-external-link-alt"></i> 节点面板</a>' : '') +
                 '</span></div>';
             var meta = '<div class="nf-card-meta">' + esc(n.hostname + ':' + n.port) + ' · ' + engine + '</div>';
             var grid = '<div class="nf-grid">' +
@@ -251,10 +251,10 @@
                 '<div style="grid-column: span 2;">' + memCell(n) + '</div>' +
                 '<div><span class="k">图片上限</span>' + (n.maxImages != null ? n.maxImages : '不限') + '</div>' +
                 '</div>';
-            var err = n.error ? '<div class="nf-err"><i class="fa fa-warning"></i> ' + esc(n.error) + '</div>' : '';
+            var err = n.error ? '<div class="nf-err"><i class="fa fa-exclamation-triangle"></i> ' + esc(n.error) + '</div>' : '';
             var ops = '<div class="nf-card-actions">' +
                 '<button class="btn btn-primary btn-xs" onclick="NodeFleet.toggleTasks(' + n.id + ')"><i class="fa fa-tasks"></i> 任务管理</button>' +
-                '<button class="btn btn-warning btn-xs" onclick="NodeFleet.probeNode(' + n.id + ', this)"><i class="fa fa-refresh"></i> 检测</button>' +
+                '<button class="btn btn-warning btn-xs" onclick="NodeFleet.probeNode(' + n.id + ', this)"><i class="fa fa-sync"></i> 检测</button>' +
                 (CAN_MANAGE ? '<button class="btn btn-danger btn-xs" onclick="NodeFleet.delNode(' + n.id + ')"><i class="fa fa-trash"></i> 删除节点</button>' : '') +
                 '</div>';
             return '<div class="col-md-6" style="padding: 0 6px;"><div class="nf-card ' + (n.online ? 'on' : 'off') + '" id="nf-node-' + n.id + '">' +
@@ -548,12 +548,12 @@
         },
         probeNode: function (nodeId, btn) {
             var icon = btn ? btn.querySelector('i') : null;
-            if (icon) icon.className = 'fa fa-refresh fa-spin';
+            if (icon) icon.className = 'fa fa-sync fa-spin';
             loadNodes(true, nodeId).then(function () {
-                if (icon) icon.className = 'fa fa-refresh';
+                if (icon) icon.className = 'fa fa-sync';
                 toast('节点状态已更新', 'ok');
             }).catch(function (e) {
-                if (icon) icon.className = 'fa fa-refresh';
+                if (icon) icon.className = 'fa fa-sync';
                 toast('检测失败：' + e.message, 'err');
             });
         },
