@@ -1,4 +1,4 @@
-标题旁的 ✏️{% extends "app/plugins/templates/base.html" %}
+{% extends "app/plugins/templates/base.html" %}
 {% load i18n %}
 
 {% block content %}
@@ -7,11 +7,10 @@
     <div class="nf-page-header">
         <div>
             <h2 style="margin: 0;"><i class="fa fa-server" style="color:#2c3e50; margin-right:8px;"></i>节点管理</h2>
-            <div class="nf-sub">集群节点资源、任务与清理的统一运维面板 · 删除类操作仅管理员可用 · 面板 v0.4.1</div>
+            <div class="nf-sub">集群节点资源、任务与清理的统一运维面板 · 删除类操作仅管理员可用</div>
         </div>
         <div class="nf-header-actions">
-            <span class="nf-probe" id="probeHint" style="display:none;"><i class="fa fa-circle-o-notch fa-spin"></i>
-                可用性检测中…</span>
+            <span class="nf-probe" id="probeHint" style="display:none;"><i class="fa fa-circle-o-notch fa-spin"></i> 可用性检测中…</span>
             <span class="nf-updated" id="lastUpdated"></span>
             <button class="btn btn-default btn-sm" id="refreshBtn"><i class="fa fa-refresh"></i> 刷新</button>
         </div>
@@ -37,13 +36,13 @@
             <div id="scanStatus" class="nf-hint" style="margin-top:6px;"></div>
             <div id="scanResults" style="margin-top:8px;"></div>
             <div style="border-top: 1px dashed #e3e8ee; margin-top: 10px; padding-top: 10px;">
-                <div class="nf-hint" style="margin-bottom:6px;">或手动添加（跳过扫描，直接登记）：</div>
+                <div class="nf-hint" style="margin-bottom: 6px;">或手动添加（跳过扫描，直接登记）：</div>
                 <div class="nf-inputrow">
-                    <input type="text" id="mHost" class="nf-input" placeholder="IP 或主机名" style="width:170px;">
+                    <input type="text" id="mHost" class="nf-input" placeholder="IP 或主机名" style="width: 170px;">
                     <span class="nf-sep">端口</span>
                     <input type="number" id="mPort" class="nf-input nf-input-sm" value="3001">
-                    <input type="text" id="mToken" class="nf-input" placeholder="token(如有)" style="width:130px;">
-                    <input type="text" id="mLabel" class="nf-input" placeholder="自定义名称(可选)" style="width:150px;">
+                    <input type="text" id="mToken" class="nf-input" placeholder="token(如有)" style="width: 130px;">
+                    <input type="text" id="mLabel" class="nf-input" placeholder="自定义名称(可选)" style="width: 150px;">
                     <button class="btn btn-default btn-sm" id="mAddBtn"><i class="fa fa-plus"></i> 添加</button>
                 </div>
             </div>
@@ -67,443 +66,92 @@
 </div>
 
 <style>
-    .nf-page {
-        max-width: 1200px;
-    }
-
-    .nf-page-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-end;
-        margin-bottom: 14px;
-    }
-
-    .nf-sub {
-        color: #8a949e;
-        font-size: 12px;
-        margin-top: 2px;
-    }
-
-    .nf-header-actions {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-
-    .nf-updated {
-        color: #9aa4ae;
-        font-size: 12px;
-    }
-
-    .nf-probe {
-        color: #18bc9c;
-        font-size: 12px;
-    }
-
-    .nf-stats {
-        display: flex;
-        gap: 12px;
-        margin-bottom: 16px;
-        flex-wrap: wrap;
-    }
-
-    .nf-stat {
-        flex: 1;
-        min-width: 130px;
-        background: #fff;
-        border: 1px solid #e5e8ec;
-        border-radius: 6px;
-        padding: 10px 14px;
-    }
-
-    .nf-stat .n {
-        font-size: 22px;
-        font-weight: 600;
-        color: #2c3e50;
-        line-height: 1.2;
-    }
-
-    .nf-stat .t {
-        font-size: 12px;
-        color: #8a949e;
-    }
-
-    .nf-stat.online .n {
-        color: #18bc9c;
-    }
-
-    .nf-stat.offline .n {
-        color: #d9534f;
-    }
-
-    .nf-panel {
-        background: #fff;
-        border: 1px solid #e5e8ec;
-        border-radius: 6px;
-        margin-bottom: 16px;
-    }
-
-    .nf-panel-head {
-        padding: 10px 14px;
-        border-bottom: 1px solid #eef1f4;
-        font-size: 13px;
-        color: #2c3e50;
-    }
-
-    .nf-panel-body {
-        padding: 12px 14px;
-    }
-
-    .nf-hint {
-        color: #9aa4ae;
-        font-size: 12px;
-    }
-
-    .nf-act {
-        color: #55606b;
-        font-size: 13px;
-        margin-right: 8px;
-        text-decoration: none;
-    }
-
-    .nf-act:hover {
-        color: #18bc9c;
-        text-decoration: none;
-    }
-
-    .nf-act .fa {
-        margin-right: 2px;
-    }
-
-    .nf-inputrow {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-    }
-
-    .nf-input {
-        border: 1px solid #ccd4db;
-        border-radius: 4px;
-        padding: 5px 8px;
-        font-size: 13px;
-        width: 240px;
-    }
-
-    .nf-input:focus {
-        outline: none;
-        border-color: #18bc9c;
-    }
-
-    .nf-input-sm {
-        width: 80px;
-    }
-
-    .nf-sep {
-        color: #8a949e;
-        font-size: 13px;
-    }
-
-    .nf-card {
-        background: #fff;
-        border: 1px solid #e5e8ec;
-        border-left: 4px solid #d7dce1;
-        border-radius: 6px;
-        padding: 12px 14px;
-        margin-bottom: 12px;
-    }
-
-    .nf-card.on {
-        border-left-color: #18bc9c;
-    }
-
-    .nf-card.off {
-        border-left-color: #d9534f;
-        background: #fafbfc;
-    }
-
-    .nf-card-head {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 6px;
-    }
-
-    .nf-card-title {
-        font-size: 14px;
-        font-weight: 600;
-        color: #2c3e50;
-    }
-
-    .nf-card-meta {
-        color: #8a949e;
-        font-size: 12px;
-        margin-bottom: 8px;
-    }
-
-    .nf-card-meta a {
-        color: #18bc9c;
-    }
-
-    .nf-grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 6px 14px;
-        font-size: 12px;
-        color: #55606b;
-    }
-
-    .nf-grid .k {
-        color: #9aa4ae;
-        display: block;
-        margin-bottom: 1px;
-    }
-
-    .nf-card-actions {
-        margin-top: 10px;
-        display: flex;
-        gap: 8px;
-    }
-
-    .nf-btnrow {
-        display: flex;
-        gap: 6px;
-    }
-
-    .nf-err {
-        color: #d9534f;
-        font-size: 12px;
-        margin-top: 4px;
-    }
-
-    .nf-chip {
-        display: inline-block;
-        padding: 1px 9px;
-        border-radius: 9px;
-        font-size: 11px;
-        color: #fff;
-        line-height: 17px;
-    }
-
-    .nf-online {
-        background: #18bc9c;
-    }
-
-    .nf-offline {
-        background: #b4bcc2;
-    }
-
-    .nf-running {
-        background: #337ab7;
-    }
-
-    .nf-queued {
-        background: #f0ad4e;
-    }
-
-    .nf-failed {
-        background: #d9534f;
-    }
-
-    .nf-done {
-        background: #18bc9c;
-    }
-
-    .nf-canceled {
-        background: #b4bcc2;
-    }
-
-    .nf-membar {
-        background: #edf0f2;
-        border-radius: 4px;
-        height: 10px;
-        width: 100%;
-        overflow: hidden;
-        margin-bottom: 2px;
-    }
-
-    .nf-memfill {
-        background: #2c3e50;
-        height: 100%;
-    }
-
-    .nf-memfill.hot {
-        background: #d9534f;
-    }
-
-    /* 右侧任务抽屉 */
-    .nf-backdrop {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: rgba(20, 30, 40, .28);
-        z-index: 2000;
-        display: none;
-    }
-
-    .nf-backdrop.open {
-        display: block;
-    }
-
-    .nf-drawer2 {
-        position: fixed;
-        top: 0;
-        right: -600px;
-        width: 580px;
-        max-width: 94vw;
-        height: 100vh;
-        background: #fff;
-        box-shadow: -8px 0 28px rgba(0, 0, 0, .18);
-        transition: right .22s ease;
-        z-index: 2010;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .nf-drawer2.open {
-        right: 0;
-    }
-
-    .nf-drawer2-head {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 14px 18px;
-        background: #2c3e50;
-        color: #fff;
-        font-size: 15px;
-        flex: none;
-    }
-
-    .nf-close {
-        background: none;
-        border: none;
-        color: #fff;
-        font-size: 22px;
-        line-height: 1;
-        cursor: pointer;
-        opacity: .8;
-    }
-
-    .nf-close:hover {
-        opacity: 1;
-    }
-
-    .nf-drawer2-sub {
-        padding: 8px 18px;
-        color: #8a949e;
-        font-size: 12px;
-        border-bottom: 1px solid #eef1f4;
-        flex: none;
-    }
-
-    .nf-drawer2-tools {
-        padding: 10px 18px 0;
-        flex: none;
-    }
-
-    .nf-drawer2-body {
-        padding: 10px 18px 18px;
-        overflow-y: auto;
-        flex: 1;
-    }
-
-    .nf-table {
-        width: 100%;
-        font-size: 12px;
-    }
-
-    .nf-table th {
-        color: #8a949e;
-        font-weight: 500;
-        text-align: left;
-        padding: 4px 8px;
-        border-bottom: 1px solid #e3e8ee;
-    }
-
-    .nf-table td {
-        padding: 6px 8px;
-        border-bottom: 1px solid #f0f3f5;
-        vertical-align: top;
-    }
-
-    .nf-uuid {
-        font-family: Consolas, monospace;
-        color: #9aa4ae;
-    }
-
-    .nf-progress {
-        background: #edf0f2;
-        border-radius: 3px;
-        height: 8px;
-        width: 70px;
-        display: inline-block;
-        vertical-align: middle;
-        margin-right: 6px;
-        overflow: hidden;
-    }
-
-    .nf-progress>div {
-        background: #18bc9c;
-        height: 100%;
-    }
-
-    .nf-toasts {
-        position: fixed;
-        top: 60px;
-        right: 20px;
-        z-index: 2200;
-    }
-
-    .nf-toast {
-        background: #2c3e50;
-        color: #fff;
-        border-radius: 5px;
-        padding: 9px 14px;
-        font-size: 13px;
-        margin-top: 8px;
-        box-shadow: 0 3px 10px rgba(0, 0, 0, .18);
-        opacity: 0;
-        transition: opacity .25s;
-        max-width: 360px;
-    }
-
-    .nf-toast.show {
-        opacity: 1;
-    }
-
-    .nf-toast.err {
-        background: #d9534f;
-    }
-
-    .nf-toast.ok {
-        background: #18bc9c;
-    }
-
-    .nf-empty {
-        text-align: center;
-        color: #9aa4ae;
-        padding: 34px 0;
-    }
-
-    .nf-empty .fa {
-        font-size: 30px;
-        color: #d7dce1;
-        display: block;
-        margin-bottom: 8px;
-    }
+    .nf-page { max-width: 1200px; }
+    .nf-page-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 14px; }
+    .nf-sub { color: #8a949e; font-size: 12px; margin-top: 2px; }
+    .nf-header-actions { display: flex; align-items: center; gap: 10px; }
+    .nf-updated { color: #9aa4ae; font-size: 12px; }
+    .nf-probe { color: #18bc9c; font-size: 12px; }
+
+    .nf-stats { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .nf-stat { flex: 1; min-width: 130px; background: #fff; border: 1px solid #e5e8ec; border-radius: 6px; padding: 10px 14px; }
+    .nf-stat .n { font-size: 22px; font-weight: 600; color: #2c3e50; line-height: 1.2; }
+    .nf-stat .t { font-size: 12px; color: #8a949e; }
+    .nf-stat.online .n { color: #18bc9c; }
+    .nf-stat.offline .n { color: #d9534f; }
+
+    .nf-panel { background: #fff; border: 1px solid #e5e8ec; border-radius: 6px; margin-bottom: 16px; }
+    .nf-panel-head { padding: 10px 14px; border-bottom: 1px solid #eef1f4; font-size: 13px; color: #2c3e50; }
+    .nf-panel-body { padding: 12px 14px; }
+    .nf-hint { color: #9aa4ae; font-size: 12px; }
+    .nf-inputrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nf-input { border: 1px solid #ccd4db; border-radius: 4px; padding: 5px 8px; font-size: 13px; width: 240px; }
+    .nf-input:focus { outline: none; border-color: #18bc9c; }
+    .nf-input-sm { width: 80px; }
+    .nf-sep { color: #8a949e; font-size: 13px; }
+
+    .nf-card { background: #fff; border: 1px solid #e5e8ec; border-left: 4px solid #d7dce1; border-radius: 6px; padding: 12px 14px; margin-bottom: 12px; }
+    .nf-card.on { border-left-color: #18bc9c; }
+    .nf-card.off { border-left-color: #d9534f; background: #fafbfc; }
+    .nf-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .nf-card-title { font-size: 14px; font-weight: 600; color: #2c3e50; }
+    .nf-card-meta { color: #8a949e; font-size: 12px; margin-bottom: 8px; }
+    .nf-card-meta a { color: #18bc9c; }
+    .nf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 14px; font-size: 12px; color: #55606b; }
+    .nf-grid .k { color: #9aa4ae; display: block; margin-bottom: 1px; }
+    .nf-card-actions { margin-top: 10px; display: flex; gap: 8px; }
+    .nf-err { color: #d9534f; font-size: 12px; margin-top: 4px; }
+
+    .nf-chip { display: inline-block; padding: 1px 9px; border-radius: 9px; font-size: 11px; color: #fff; line-height: 17px; }
+    .nf-online { background: #18bc9c; }
+    .nf-offline { background: #b4bcc2; }
+    .nf-running { background: #337ab7; }
+    .nf-queued { background: #f0ad4e; }
+    .nf-failed { background: #d9534f; }
+    .nf-done { background: #18bc9c; }
+    .nf-canceled { background: #b4bcc2; }
+
+    .nf-membar { background: #edf0f2; border-radius: 4px; height: 10px; width: 100%; overflow: hidden; margin-bottom: 2px; }
+    .nf-memfill { background: #2c3e50; height: 100%; }
+    .nf-memfill.hot { background: #d9534f; }
+
+    /* 任务抽屉（右侧滑出） */
+    .nf-backdrop { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(20, 30, 40, .28); z-index: 2000; display: none; }
+    .nf-backdrop.open { display: block; }
+    .nf-drawer2 { position: fixed; top: 0; right: -600px; width: 580px; max-width: 94vw; height: 100vh; background: #fff; box-shadow: -8px 0 28px rgba(0, 0, 0, .18); transition: right .22s ease; z-index: 2010; display: flex; flex-direction: column; }
+    .nf-drawer2.open { right: 0; }
+    .nf-drawer2-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: #2c3e50; color: #fff; font-size: 15px; flex: none; }
+    .nf-close { background: none; border: none; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; opacity: .8; }
+    .nf-close:hover { opacity: 1; }
+    .nf-drawer2-sub { padding: 8px 18px; color: #8a949e; font-size: 12px; border-bottom: 1px solid #eef1f4; flex: none; }
+    .nf-drawer2-tools { padding: 10px 18px 0; flex: none; }
+    .nf-drawer2-body { padding: 10px 18px 18px; overflow-y: auto; flex: 1; }
+
+    .nf-table { width: 100%; font-size: 12px; }
+    .nf-table th { color: #8a949e; font-weight: 500; text-align: left; padding: 4px 8px; border-bottom: 1px solid #e3e8ee; }
+    .nf-table td { padding: 6px 8px; border-bottom: 1px solid #f0f3f5; vertical-align: top; }
+    .nf-uuid { font-family: Consolas, monospace; color: #9aa4ae; }
+    .nf-progress { background: #edf0f2; border-radius: 3px; height: 8px; width: 70px; display: inline-block; vertical-align: middle; margin-right: 6px; overflow: hidden; }
+    .nf-progress > div { background: #18bc9c; height: 100%; }
+
+    .nf-toasts { position: fixed; top: 60px; right: 20px; z-index: 2200; }
+    .nf-toast { background: #2c3e50; color: #fff; border-radius: 5px; padding: 9px 14px; font-size: 13px; margin-top: 8px; box-shadow: 0 3px 10px rgba(0, 0, 0, .18); opacity: 0; transition: opacity .25s; max-width: 360px; }
+    .nf-toast.show { opacity: 1; }
+    .nf-toast.err { background: #d9534f; }
+    .nf-toast.ok { background: #18bc9c; }
+
+    .nf-empty { text-align: center; color: #9aa4ae; padding: 34px 0; }
+    .nf-empty .fa { font-size: 30px; color: #d7dce1; display: block; margin-bottom: 8px; }
 </style>
 
 <script>
-    (function () {
-        var CAN_MANAGE = {{ can_manage| yesno: 'true,false'
-    }};
+(function () {
+    var CAN_MANAGE = {{ can_manage|yesno:'true,false' }};
     var STATUS = { 10: ['排队', 'nf-queued'], 20: ['运行中', 'nf-running'], 30: ['失败', 'nf-failed'], 40: ['完成', 'nf-done'], 50: ['已取消', 'nf-canceled'] };
     var state = { nodes: [], canManage: CAN_MANAGE, openNode: null, probing: false, editLabel: null, lastScan: null, cluster: null, showCfg: false };
     var csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
+    /* ---------- 工具 ---------- */
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -591,11 +239,10 @@
         wrap.innerHTML = '<div class="row" style="margin:0 -6px;">' + rows.map(function (n) {
             var engine = esc(n.engineVersion ? n.engine + ' ' + n.engineVersion : (n.engine || '-'));
             var title = '<div class="nf-card-head"><span class="nf-card-title">' + chip(n.online ? '在线' : '离线', n.online ? 'nf-online' : 'nf-offline') +
-                ' <span id="nf-title-' + n.id + '">' + esc(n.label) + '</span></span>' +
-                '<span class="nf-btnrow">' +
-                (CAN_MANAGE ? '<button class="btn btn-default btn-xs" title="重命名" onclick="NodeFleet.rename(' + n.id + ')">✏️</button>' +
-                    '<button class="btn btn-default btn-xs" title="单独检测该节点" id="nf-probe-' + n.id + '" onclick="NodeFleet.probeNode(' + n.id + ')">🔄️</button>' : '') +
-                (CAN_MANAGE && n.consoleUrl ? '<a class="btn btn-default btn-xs" href="' + esc(n.consoleUrl) + '" target="_blank" title="打开该节点的管理页面">↗️</a>' : '') +
+                ' <span id="nf-title-' + n.id + '">' + esc(n.label) + '</span></span><span>' +
+                (CAN_MANAGE ? '<a href="javascript:void(0)" class="nf-hint" title="重命名（直接编辑）" onclick="NodeFleet.rename(' + n.id + ')" style="margin-right:8px;"><i class="fa fa-pencil"></i></a>' : '') +
+                '<a href="javascript:void(0)" class="nf-hint" title="单独检测该节点" onclick="NodeFleet.probeNode(' + n.id + ')" style="margin-right:8px;"><i class="fa fa-refresh" id="nf-probe-' + n.id + '"></i></a>' +
+                (CAN_MANAGE && n.consoleUrl ? '<a href="' + esc(n.consoleUrl) + '" target="_blank" class="nf-hint" title="打开该节点的管理页面"><i class="fa fa-external-link"></i> 节点面板</a>' : '') +
                 '</span></div>';
             var meta = '<div class="nf-card-meta">' + esc(n.hostname + ':' + n.port) + ' · ' + engine + '</div>';
             var grid = '<div class="nf-grid">' +
@@ -607,6 +254,7 @@
             var err = n.error ? '<div class="nf-err"><i class="fa fa-warning"></i> ' + esc(n.error) + '</div>' : '';
             var ops = '<div class="nf-card-actions">' +
                 '<button class="btn btn-primary btn-xs" onclick="NodeFleet.toggleTasks(' + n.id + ')"><i class="fa fa-tasks"></i> 任务管理</button>' +
+                (CAN_MANAGE ? '<button class="btn btn-default btn-xs" onclick="NodeFleet.rename(' + n.id + ')"><i class="fa fa-pencil"></i> 重命名</button>' : '') +
                 (CAN_MANAGE ? '<button class="btn btn-danger btn-xs" onclick="NodeFleet.delNode(' + n.id + ')"><i class="fa fa-trash"></i> 删除节点</button>' : '') +
                 '</div>';
             return '<div class="col-md-6" style="padding: 0 6px;"><div class="nf-card ' + (n.online ? 'on' : 'off') + '" id="nf-node-' + n.id + '">' +
@@ -621,52 +269,51 @@
         document.getElementById('lastUpdated').textContent = '更新于 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
     }
 
+    /* ---------- 本地缓存与输入记忆 ---------- */
+    function saveCache(nodes) {
+        try { localStorage.setItem('nf_nodes_cache', JSON.stringify({ ts: Date.now(), nodes: nodes })); } catch (e) { }
+    }
+    function loadCache() {
+        try {
+            var raw = localStorage.getItem('nf_nodes_cache');
+            if (!raw) return null;
+            var j = JSON.parse(raw);
+            return (j && Array.isArray(j.nodes)) ? j : null;
+        } catch (e) { return null; }
+    }
+
     /* ---------- 加载：秒开 + 探测 ---------- */
     function loadNodes(probe, pk) {
         var url = 'api/nodes' + (probe ? '?probe=1' + (pk ? '&pk=' + pk : '') : '');
-        var full = !!(probe && !pk);   // 全量探测：仅顶部刷新按钮/首次打开；单节点探测不显示全局提示
-        if (full) {
+        var single = !!(probe && pk);
+        if (probe && !pk) {
             state.probing = true;
             document.getElementById('probeHint').style.display = 'inline';
         }
         return api(url).then(function (j) {
-            if (probe && pk) {
+            if (single) {
                 // 单节点探测：按 id 合并，不整表覆盖
                 var fresh = j.nodes[0];
                 for (var i = 0; i < state.nodes.length; i++) {
                     if (state.nodes[i].id === fresh.id) { state.nodes[i] = fresh; break; }
                 }
-                saveCache(state.nodes);
+                try {
+                    var c = loadCache();
+                    if (c) { c.nodes = state.nodes; saveCache(c.nodes); }
+                } catch (e) { }
             } else {
-                var prev = {};
-                state.nodes.forEach(function (n) { prev[n.id] = n; });
-                // DB 秒开数据与已有探测数据合并：内存/CPU/并行数保留探测值，不被覆盖为 '-'
-                j.nodes = j.nodes.map(function (n) {
-                    var p = prev[n.id];
-                    if (p && p.fresh) {
-                        n.fresh = true;
-                        n.totalMemory = p.totalMemory;
-                        n.availableMemory = p.availableMemory;
-                        n.cpuCores = p.cpuCores;
-                        n.maxParallelTasks = p.maxParallelTasks;
-                    }
-                    return n;
-                });
                 state.nodes = j.nodes;
                 state.canManage = j.canManage;
+                if (probe) saveCache(j.nodes);   // 只缓存探测到的完整数据
             }
-            if (full) state.probing = false;
-            if (full) document.getElementById('probeHint').style.display = 'none';
+            state.probing = (probe && !pk) ? false : state.probing;
+            if (!probe) document.getElementById('probeHint').style.display = 'none';
             renderAll();
             if (state.openNode != null) refreshDrawer(true);
         }).catch(function (e) {
-            if (full) state.probing = false;
+            state.probing = false;
             document.getElementById('probeHint').style.display = 'none';
-            if (!single) {
-                document.getElementById('nodesWrap').innerHTML = '<div class="nf-panel"><div class="nf-empty"><i class="fa fa-plug"></i>加载失败：' + esc(e.message) + '</div></div>';
-            } else {
-                toast('检测失败：' + e.message, 'err');   // 单节点检测失败不清空列表
-            }
+            document.getElementById('nodesWrap').innerHTML = '<div class="nf-panel"><div class="nf-empty"><i class="fa fa-plug"></i>加载失败：' + esc(e.message) + '</div></div>';
         });
     }
     function refreshAll() {
@@ -776,19 +423,6 @@
         document.getElementById('taskBackdrop').classList.remove('open');
     }
 
-    /* ---------- 本地缓存与输入记忆 ---------- */
-    function saveCache(nodes) {
-        try { localStorage.setItem('nf_nodes_cache', JSON.stringify({ ts: Date.now(), nodes: nodes })); } catch (e) { }
-    }
-    function loadCache() {
-        try {
-            var raw = localStorage.getItem('nf_nodes_cache');
-            if (!raw) return null;
-            var j = JSON.parse(raw);
-            return (j && Array.isArray(j.nodes)) ? j : null;
-        } catch (e) { return null; }
-    }
-
     /* ---------- 扫描 ---------- */
     function renderScan() {
         var found = state.lastScan || [];
@@ -881,7 +515,7 @@
             NodeFleet.doAdd(host, port, token, label);
         },
         rename: function (nodeId) {
-            // 内联编辑：标题原位变输入框，Enter/失焦保存，Esc 取消
+            // 内联编辑：标题原位变输入框，Enter 保存，Esc 取消
             var n = nodeById(nodeId);
             if (!n || state.editLabel === nodeId) return;
             var span = document.getElementById('nf-title-' + nodeId);
@@ -913,16 +547,11 @@
             renderAll();
         },
         probeNode: function (nodeId) {
-            var btn = document.getElementById('nf-probe-' + nodeId);
-            if (btn) { btn.disabled = true; btn.textContent = '…'; }
+            var icon = document.getElementById('nf-probe-' + nodeId);
+            if (icon) icon.className = 'fa fa-refresh fa-spin';
             loadNodes(true, nodeId).then(function () {
                 toast('节点状态已更新', 'ok');
-            }).catch(function (e) { toast('检测失败：' + e.message, 'err'); })
-                .then(function () {
-                    // loadNodes 成功路径会整体重渲染卡片；失败路径卡片保留，恢复按钮文字
-                    var b = document.getElementById('nf-probe-' + nodeId);
-                    if (b) { b.disabled = false; b.textContent = '⟳'; }
-                });
+            }).catch(function (e) { toast('检测失败：' + e.message, 'err'); });
         },
         delNode: function (nodeId) {
             var n = nodeById(nodeId);
@@ -984,6 +613,7 @@
         }
     };
 
+    /* ---------- 初始化 ---------- */
     document.getElementById('refreshBtn').addEventListener('click', refreshAll);
     var scanBtn = document.getElementById('scanBtn');
     if (scanBtn) scanBtn.addEventListener('click', NodeFleet.scan);
@@ -1009,9 +639,9 @@
         if (mh) document.getElementById('mHost').value = mh;
     } catch (e) { }
     // 2) 秒开 DB 数据 → 3) 后台探测更新（探测成功会写回缓存）
-    // 首次打开：全量检测一次；之后 30 秒仅从 DB 静默刷新（不反复探测）
+    // 探测时机：首次打开全量一次；之后 30 秒仅静默读 DB（不反复探测），需要时用卡片 ⟳ 单独检测或顶部刷新
     refreshAll();
     setInterval(function () { if (!state.probing) loadNodes(false); }, 30000);
-}) ();
+})();
 </script>
 {% endblock %}
