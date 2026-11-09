@@ -239,9 +239,9 @@
         wrap.innerHTML = '<div class="row" style="margin:0 -6px;">' + rows.map(function (n) {
             var engine = esc(n.engineVersion ? n.engine + ' ' + n.engineVersion : (n.engine || '-'));
             var title = '<div class="nf-card-head"><span class="nf-card-title">' + chip(n.online ? '在线' : '离线', n.online ? 'nf-online' : 'nf-offline') +
-                ' <span id="nf-title-' + n.id + '">' + esc(n.label) + '</span></span><span>' +
-                (CAN_MANAGE ? '<a href="javascript:void(0)" class="nf-hint" title="重命名（直接编辑）" onclick="NodeFleet.rename(' + n.id + ')" style="margin-right:8px;"><i class="fa fa-pencil"></i></a>' : '') +
-                '<a href="javascript:void(0)" class="nf-hint" title="单独检测该节点" onclick="NodeFleet.probeNode(' + n.id + ')" style="margin-right:8px;"><i class="fa fa-refresh" id="nf-probe-' + n.id + '"></i></a>' +
+                ' <span id="nf-title-' + n.id + '">' + esc(n.label) + '</span>' +
+                (CAN_MANAGE ? '<a href="javascript:void(0)" class="nf-hint" title="重命名（直接编辑名称）" onclick="NodeFleet.rename(' + n.id + ')" style="margin-left:6px;"><i class="fa fa-pencil"></i></a>' : '') +
+                '</span><span>' +
                 (CAN_MANAGE && n.consoleUrl ? '<a href="' + esc(n.consoleUrl) + '" target="_blank" class="nf-hint" title="打开该节点的管理页面"><i class="fa fa-external-link"></i> 节点面板</a>' : '') +
                 '</span></div>';
             var meta = '<div class="nf-card-meta">' + esc(n.hostname + ':' + n.port) + ' · ' + engine + '</div>';
@@ -254,7 +254,7 @@
             var err = n.error ? '<div class="nf-err"><i class="fa fa-warning"></i> ' + esc(n.error) + '</div>' : '';
             var ops = '<div class="nf-card-actions">' +
                 '<button class="btn btn-primary btn-xs" onclick="NodeFleet.toggleTasks(' + n.id + ')"><i class="fa fa-tasks"></i> 任务管理</button>' +
-                (CAN_MANAGE ? '<button class="btn btn-default btn-xs" onclick="NodeFleet.rename(' + n.id + ')"><i class="fa fa-pencil"></i> 重命名</button>' : '') +
+                '<button class="btn btn-default btn-xs" onclick="NodeFleet.probeNode(' + n.id + ')"><i class="fa fa-refresh" id="nf-probe-' + n.id + '"></i> 检测</button>' +
                 (CAN_MANAGE ? '<button class="btn btn-danger btn-xs" onclick="NodeFleet.delNode(' + n.id + ')"><i class="fa fa-trash"></i> 删除节点</button>' : '') +
                 '</div>';
             return '<div class="col-md-6" style="padding: 0 6px;"><div class="nf-card ' + (n.online ? 'on' : 'off') + '" id="nf-node-' + n.id + '">' +
