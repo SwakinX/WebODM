@@ -23,7 +23,14 @@ import subprocess
 import threading
 import traceback
 
-TIF_ASSETS = ("orthophoto.tif", "dsm.tif", "dtm.tif")
+# Canonical output name -> candidate source paths inside a task's assets/ dir.
+# Layout 1: standalone/imported assets (orthophoto.tif directly under assets/)
+# Layout 2: native ODM output, i.e. Task.ASSETS_MAP paths in subfolders
+TIF_ASSETS = (
+    ("orthophoto.tif", ("orthophoto.tif", "odm_orthophoto/odm_orthophoto.tif")),
+    ("dsm.tif",        ("dsm.tif",        "odm_dem/dsm.tif")),
+    ("dtm.tif",        ("dtm.tif",        "odm_dem/dtm.tif")),
+)
 INVALID_CHARS = '\\/:*?"<>|'
 
 
@@ -218,15 +225,21 @@ def export_asset_dir(asset_dir, project_name, task_name, out_root,
     os.makedirs(dest_dir, exist_ok=True)
 
     results = []
-    for filename in TIF_ASSETS:
-        src = os.path.join(asset_dir, filename)
-        if not os.path.isfile(src):
+    for filename, candidates in TIF_ASSETS:
+        src = None
+        for candidate in candidates:
+            path = os.path.join(asset_dir, *candidate.split("/"))
+            if os.path.isfile(path):
+                src = path
+                break
+        if src is None:
             results.append({"file": filename, "status": "missing"})
             continue
         result = convert_tif(src, os.path.join(dest_dir, filename), band=band,
                              zone=zone, resample=resample, force=force,
                              gdalwarp=gdalwarp)
         result["file"] = filename
+        result["source"] = src
         results.append(result)
 
     metadata = {
