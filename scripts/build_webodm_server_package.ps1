@@ -104,6 +104,23 @@ if (Test-Path -LiteralPath $cgcsBat) {
 Copy-Item -LiteralPath (Join-Path $SrcPkg 'deploy.bat'), (Join-Path $SrcPkg 'start.bat'), (Join-Path $SrcPkg 'stop.bat') -Destination $OutDir -Force
 Copy-Item -LiteralPath (Join-Path $SrcPkg 'README.md') -Destination $OutDir -Force
 
+# 旧模板（_tools\webodm_server_package）里可能还是未修复的版本，
+# 用仓库内 deploy\server_package 的修复版覆盖，保证重新打包不丢修复。
+Write-Step "应用仓库内修复版部署脚本（deploy\server_package）"
+$fixRoot = Join-Path $WebodmSrc 'deploy\server_package'
+if (Test-Path -LiteralPath $fixRoot) {
+    foreach ($pair in @(
+        @('scripts\start.ps1', 'scripts\start.ps1'),
+        @('scripts\stop.ps1',  'scripts\stop.ps1'),
+        @('local_settings.py', 'webodm\webodm\local_settings.py')
+    )) {
+        $fixSrc = Join-Path $fixRoot $pair[0]
+        if (Test-Path -LiteralPath $fixSrc) {
+            Copy-Item -LiteralPath $fixSrc -Destination (Join-Path $OutDir $pair[1]) -Force
+        }
+    }
+}
+
 # ---- 3. 编码规范（ps1/bat/md -> UTF8 BOM + CRLF；bat 需 ASCII）----
 Write-Step "编码规范化"
 $py = Join-Path $Apps 'python39\python.exe'
