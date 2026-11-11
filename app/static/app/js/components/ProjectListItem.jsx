@@ -598,6 +598,19 @@ class ProjectListItem extends React.Component {
     this.setState({importingExternal: true, importing: false});
   }
 
+  // 从服务器磁盘导入：弹出 nodefleet 插件提供的服务器文件选择器，
+  // 选中的文件在服务器侧直接复制为任务（免上传），完成后刷新任务列表
+  handleServerImport = () => {
+    if (window.NodeFleetServerPicker) {
+      window.NodeFleetServerPicker.open(this.state.data.id, () => {
+        this.refresh();
+        if (this.taskList && this.taskList.refresh) this.taskList.refresh();
+      });
+    } else {
+      window.alert('节点管理插件未加载，无法使用服务器文件导入');
+    }
+  }
+
   handleCancelImportExternal = () => {
     this.setState({importingExternal: false});
   }
@@ -778,7 +791,8 @@ class ProjectListItem extends React.Component {
                 <ul className="dropdown-menu import-dropdown">
                   <li><a href="javascript:void(0)" onClick={this.handleImportTask}><i className={"far fa-file-archive fa-fw"}></i> {_("Assets / Backups")}</a></li>
                   <li><a href="javascript:void(0)" onClick={this.handleImportExternal}><i className={"fa fa-cloud-upload-alt fa-fw"}></i> {_("External Data")}</a></li>
-                  {this.state.importItems.length ? 
+                  <li><a href="javascript:void(0)" onClick={this.handleServerImport}><i className={"fa fa-hdd fa-fw"}></i> 从服务器导入</a></li>
+                  {this.state.importItems.length ?
                     this.state.importItems.map((item, i) => <React.Fragment key={i}>{item}</React.Fragment>)
                   : ""}
                 </ul>
