@@ -96,6 +96,11 @@ Copy-Item -LiteralPath (Join-Path $OdxRoot 'redist\vc_redist.x64.exe') -Destinat
 Write-Step "scripts\ + bat + README"
 $null = New-Item -ItemType Directory -Force -Path (Join-Path $OutDir 'scripts')
 Copy-Item -LiteralPath (Join-Path $SrcPkg 'scripts\deploy.ps1'), (Join-Path $SrcPkg 'scripts\start.ps1'), (Join-Path $SrcPkg 'scripts\stop.ps1') -Destination (Join-Path $OutDir 'scripts') -Force
+$cgcsBat = Join-Path $WebodmSrc 'scripts\export_cgcs2000.bat'
+if (Test-Path -LiteralPath $cgcsBat) {
+    Write-Step "复制 CGCS2000 补导脚本（来自 fork 源码 scripts\）"
+    Copy-Item -LiteralPath $cgcsBat -Destination (Join-Path $OutDir 'scripts') -Force
+}
 Copy-Item -LiteralPath (Join-Path $SrcPkg 'deploy.bat'), (Join-Path $SrcPkg 'start.bat'), (Join-Path $SrcPkg 'stop.bat') -Destination $OutDir -Force
 Copy-Item -LiteralPath (Join-Path $SrcPkg 'README.md') -Destination $OutDir -Force
 
