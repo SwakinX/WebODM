@@ -1066,6 +1066,14 @@ class Task(models.Model):
         from app.plugins import signals as plugin_signals
         plugin_signals.task_completed.send_robust(sender=self.__class__, task_id=self.id)
 
+        # Export GeoTIFF assets to zone-prefixed CGCS2000 (best effort, async).
+        # Any failure is logged here and never affects task completion.
+        try:
+            from app.cgcs2000_export import schedule_export_for_task
+            schedule_export_for_task(self)
+        except Exception as e:
+            logger.warning("CGCS2000 export scheduling failed for {}: {}".format(self, e))
+
 
     def assure_cogs(self):
         extent_fields = self.get_extent_fields()

@@ -452,6 +452,17 @@ if TESTING or FLUSHING:
     CELERY_TASK_ALWAYS_EAGER = True
     EXTERNAL_AUTH_ENDPOINT = 'http://0.0.0.0:5555/auth'
 
+# ---- CGCS2000 export (zone-prefixed Gauss-Kruger) ----
+# Override in local_settings.py or with WO_CGCS2000_* environment variables.
+# An empty CGCS2000_EXPORT_DIR disables the automatic post-task export.
+CGCS2000_EXPORT_ENABLED = os.environ.get('WO_CGCS2000_EXPORT_ENABLED', 'YES') == 'YES'
+CGCS2000_EXPORT_DIR = os.environ.get('WO_CGCS2000_EXPORT_DIR', '')
+CGCS2000_EXPORT_BAND = int(os.environ.get('WO_CGCS2000_EXPORT_BAND', '3'))
+CGCS2000_EXPORT_ZONE = os.environ.get('WO_CGCS2000_EXPORT_ZONE', 'auto')
+CGCS2000_EXPORT_RESAMPLE = os.environ.get('WO_CGCS2000_EXPORT_RESAMPLE', 'bilinear')
+CGCS2000_EXPORT_FORCE = os.environ.get('WO_CGCS2000_EXPORT_FORCE', 'NO') == 'YES'
+CGCS2000_GDALWARP = os.environ.get('WO_CGCS2000_GDALWARP', '')
+
 try:
     from .local_settings import *
 except ImportError:
