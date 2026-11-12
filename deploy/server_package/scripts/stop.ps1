@@ -48,27 +48,29 @@ $procs = Get-Process python, redis-server, postgres -ErrorAction SilentlyContinu
     }
 if ($procs) {
     foreach ($p in $procs) {
-        # Get-Process 的 PID 属性是 Id（ProcessId 属于 CIM/Win32_Process）；
-        # 写成 $p.ProcessId 会取到空值，taskkill 收到空的 /PID 并报
-        # "Invalid syntax. Value expected for '/PID'"（2026-11-12 实测）。
+        # Get-Process 的 PID 属性是 Id（ProcessId 属于 CIM/Win32_Process）。
+        # 这里不再调 taskkill：PS5.1 下原生命令输出走「2>&1 | 管道」时，
+        # 被 /T 杀掉的子进程可能仍持有管道写句柄，PowerShell 会一直等句柄关闭，
+        # 表现为打印 SUCCESS 后脚本卡死（2026-11-12 实测）。Stop-Process 是
+        # PowerShell 原生操作，不产生管道、不继承句柄，也不会触发 NativeCommandError。
         $procId = 0
         try { $procId = [int]$p.Id } catch {}
         if ($procId -le 0) {
             Write-Host ("[stop] 跳过 {0}：取不到 PID" -f $p.ProcessName) -ForegroundColor Yellow
             continue
         }
-        Write-Host ("[stop] 终止 {0} PID={1}（含子进程树）..." -f $p.ProcessName, $procId)
-        # 不再静默吞掉 taskkill 的错误，失败原因直接打到窗口，便于定位权限问题
-        & taskkill /PID $procId /T /F 2>&1 | ForEach-Object { Write-Host "  $_" }
+        Write-Host ("[stop] 终止 {0} PID={1}..." -f $p.ProcessName, $procId)
+        Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
     }
-    Start-Sleep -Seconds 1
-    # 兜底：taskkill 失败（权限/句柄）时改用 Stop-Process，并校验是否真的清干净
-    $left = Get-Process python, redis-server -ErrorAction SilentlyContinue | Where-Object {
-        ($_.Path) -and
-        ($_.Path.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase))
-    }
-    if ($left) {
-        Write-Host "[stop] 仍有进程未退出，改用 Stop-Process 强制结束..." -ForegroundColor Yellow
+    # 多轮兜底：逐个终止后可能有子进程或退出延迟，重新扫描确认全部清掉
+    for ($round = 1; $round -le 3; $round++) {
+        Start-Sleep -Milliseconds 600
+        $left = @(Get-Process python, redis-server -ErrorAction SilentlyContinue | Where-Object {
+            ($_.Path) -and
+            ($_.Path.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase))
+        })
+        if ($left.Count -eq 0) { break }
+        Write-Host ("[stop] 第 {0} 轮清理：仍有 {1} 个进程..." -f $round, $left.Count) -ForegroundColor Yellow
         foreach ($p in $left) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
     }
 } else {
@@ -84,11 +86,12 @@ if ((Test-Path -LiteralPath $pgCtl) -and (Test-Path -LiteralPath (Join-Path $dat
     # PS5.1 坑：EAP=Stop 时原生命令往 stderr 写一行即被当作 NativeCommandError 抛出，
     # 2>$null / Out-Null 都挡不住。PG 已停时 pg_ctl 会报
     # "could not send stop signal (PID: x): No such process"，属于正常收尾，不该中断停服。
-    # 这里临时降级 EAP，把输出全部吞掉，只按退出码给一行提示。
+    # 这里临时降级 EAP，把输出全部吞掉（同样不用管道，避免继承句柄导致等待），
+    # 只按退出码给一行提示。
     $prevEAP = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
-        & $pgCtl -D $dataDir stop -m fast 2>&1 | Out-Null
+        $null = & $pgCtl -D $dataDir stop -m fast 2>&1
         if ($LASTEXITCODE -ne 0) {
             Write-Host ("[stop] PostgreSQL 未在运行或已停止（已忽略 pg_ctl 退出码 {0}）。" -f $LASTEXITCODE) -ForegroundColor Yellow
         }
