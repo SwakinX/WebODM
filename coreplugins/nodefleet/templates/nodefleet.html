@@ -227,7 +227,7 @@
 (function () {
     /* 管理员权限：模板给初始值，后端 api/nodes 每次响应校准（统一用 state.canManage） */
     var STATUS = { 10: ['排队', 'nf-queued'], 20: ['运行中', 'nf-running'], 30: ['失败', 'nf-failed'], 40: ['完成', 'nf-done'], 50: ['已取消', 'nf-canceled'] };
-    var state = { nodes: [], canManage: {{ can_manage|yesno:'true,false' }}, openNode: null, probing: false, editLabel: null, lastScan: null, cluster: null, showCfg: false, clusterCollapsed: true, rules: [], ruleNodes: [], rulesMeta: null, editRuleId: null, blocked: [] };
+    var state = { nodes: [], canManage: {{ can_manage|yesno:'true,false' }}, openNode: null, probing: false, editLabel: null, lastScan: null, cluster: null, showCfg: false, clusterCollapsed: true, rules: [], ruleNodes: [], rulesMeta: null, editRuleId: null, blocked: [], manualPaused: [] };
     var csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
     /* ---------- 工具 ---------- */
@@ -323,10 +323,12 @@
         wrap.innerHTML = '<div class="row" style="margin:0 -6px;">' + rows.map(function (n) {
             var engine = esc(n.engineVersion ? n.engine + ' ' + n.engineVersion : (n.engine || '-'));
             var member = members[n.hostname + ':' + n.port] || members[esc(n.hostname + ':' + n.port)];
+            // 统一为一种状态：WebODM 规则/手动暂停、ClusterODX 锁定都显示为「暂停派发」
+            var paused = blocked[n.id] || !!(member && member.locked);
+            var manualPaused = (state.manualPaused || []).indexOf(n.id) >= 0;
             var badges = '';
             if (member) badges += ' ' + chip('集群', 'nf-online');
-            if (member && member.locked) badges += ' ' + chip('已锁定', 'nf-queued');
-            if (blocked[n.id]) badges += ' ' + chip('派发暂停', 'nf-canceled');
+            if (paused) badges += ' ' + chip('暂停派发', 'nf-queued');
             var title = '<div class="nf-card-head"><span class="nf-card-title">' + chip(n.online ? '在线' : '离线', n.online ? 'nf-online' : 'nf-offline') +
                 ' <span id="nf-title-' + n.id + '">' + esc(n.label) + '</span>' + badges +
                 (state.canManage ? '<button class="btn btn-default btn-xs" title="重命名（直接编辑名称）" onclick="NodeFleet.rename(' + n.id + ')" style="margin-left:6px;"><i class="fa fa-pen"></i></button>' : '') +
@@ -344,6 +346,7 @@
             var ops = '<div class="nf-card-actions">' +
                 '<button class="btn btn-primary btn-xs" onclick="NodeFleet.toggleTasks(' + n.id + ')"><i class="fa fa-tasks"></i> 任务管理</button>' +
                 '<button class="btn btn-warning btn-xs" onclick="NodeFleet.probeNode(' + n.id + ', this)"><i class="fa fa-sync"></i> 检测</button>' +
+                (state.canManage ? '<button class="btn btn-default btn-xs" title="手动暂停优先级最高，不受时段规则影响；恢复后若规则仍在生效，节点会继续暂停" onclick="NodeFleet.togglePause(' + n.id + ',' + (manualPaused ? '0' : '1') + ')"><i class="fa ' + (manualPaused ? 'fa-play' : 'fa-pause') + '"></i> ' + (manualPaused ? '恢复派发' : '暂停派发') + '</button>' : '') +
                 (state.canManage ? '<button class="btn btn-danger btn-xs" onclick="NodeFleet.delNode(' + n.id + ')"><i class="fa fa-trash"></i> 删除节点</button>' : '') +
                 '</div>';
             return '<div class="col-lg-4 col-md-6 col-sm-12" style="padding: 0 6px;"><div class="nf-card ' + (n.online ? 'on' : 'off') + '" id="nf-node-' + n.id + '">' +
@@ -421,6 +424,7 @@
                 if (probe) saveCache(j.nodes);   // 只缓存探测到的完整数据
             }
             state.blocked = j.blocked || [];
+            state.manualPaused = j.manualPaused || [];
             state.probing = (probe && !pk) ? false : state.probing;
             if (!probe) document.getElementById('probeHint').style.display = 'none';
             // 编辑节点名时不要重建卡片，否则输入框和正在输入的内容会被轮询冲掉
@@ -762,7 +766,8 @@
         el.innerHTML = '服务器时间 <b>' + esc(m.now) + '</b>（周' + WEEKDAYS[m.weekday] + '） · 当前禁用节点：<b>' +
             (blocked.length ? esc(blocked.join('、')) : '无') + '</b><br>' +
             '集群：' + (m.clusterConfigured ? '已配置，规则会同步锁定节点' : '未配置，仅 WebODM 侧拦截') +
-            ' · 生效规则 ' + (m.active || []).length + ' 条';
+            ' · 生效规则 ' + (m.active || []).length + ' 条 · 手动暂停 ' +
+            (m.manualPaused || []).length + ' 个节点';
     }
 
     function openAdd() {
@@ -802,6 +807,21 @@
     window.NodeFleet = {
         openRules: function () { openRules(); },
         closeRules: function () { closeRules(); },
+        togglePause: function (nodeId, paused) {
+            api('api/node/' + nodeId + '/pause', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'paused=' + (paused ? '1' : '0')
+            }).then(function (j) {
+                state.manualPaused = j.manualPaused || [];
+                loadNodes(false);
+                if (!paused && (j.blocked || []).indexOf(nodeId) >= 0) {
+                    toast('已取消手动暂停，但节点仍受时段规则或集群锁定限制', 'err');
+                } else {
+                    toast(paused ? '已暂停该节点的自动派发' : '已恢复该节点的自动派发', 'ok');
+                }
+            }).catch(function (e) { toast('操作失败：' + e.message, 'err'); });
+        },
         editRule: function (id) {
             var found = (state.rules || []).filter(function (r) { return r.id === id; })[0];
             if (found) fillRuleForm(found);

@@ -233,8 +233,9 @@ class Plugin(PluginBase):
             ?probe=1：并行直连各节点 /info 拉实时资源（内存/CPU/实时队列），耗时取决于节点可达性。
             不带 probe：仅返回 DB 数据，立即响应——页面秒开，前端随后再调 probe 在后台更新状态。
             """
-            from app.dispatch_rules import get_blocked_node_ids
+            from app.dispatch_rules import get_blocked_node_ids, load_manual_paused
             blocked = sorted(get_blocked_node_ids())
+            manual_paused = load_manual_paused()
             probe = request.GET.get('probe') == '1'
             pk_only = request.GET.get('pk')
             manage = can_manage(request.user)
@@ -274,7 +275,7 @@ class Plugin(PluginBase):
             if not probe:
                 rows = sorted((base_row(n) for n in nodes), key=lambda d: d['label'])
                 return JsonResponse({'nodes': rows, 'canManage': manage, 'fresh': False,
-                                     'blocked': blocked})
+                                     'blocked': blocked, 'manualPaused': manual_paused})
 
             def fetch(node):
                 d = base_row(node)
@@ -307,7 +308,7 @@ class Plugin(PluginBase):
                 rows = list(ex.map(fetch, nodes))
             rows.sort(key=lambda d: d['label'])
             return JsonResponse({'nodes': rows, 'canManage': manage, 'fresh': True,
-                                 'blocked': blocked})
+                                 'blocked': blocked, 'manualPaused': manual_paused})
 
         @login_required
         def api_node_console(request, pk):
@@ -731,9 +732,31 @@ class Plugin(PluginBase):
                                  'images_count': task.images_count})
 
         @login_required
+        @require_POST
+        def api_node_pause(request, pk):
+            """手动暂停/恢复节点的自动派发（仅管理员），保存后立即同步集群锁定。"""
+            if not can_manage(request.user):
+                return JsonResponse({'error': '仅管理员可暂停节点派发'}, status=403)
+            node = get_user_nodes(request.user).filter(pk=pk).first()
+            if node is None:
+                return JsonResponse({'error': '节点不存在或无权限'}, status=404)
+            from app.dispatch_rules import set_manual_paused, get_blocked_node_ids
+            paused = str(request.POST.get('paused') or '').lower() in ('1', 'true', 'yes')
+            manual = set_manual_paused(pk, paused)
+            cluster_result = None
+            try:
+                cluster_result = sync_cluster_locks()
+            except Exception as e:
+                logger.warning('手动暂停同步集群失败：%s', e)
+            return JsonResponse({'success': True, 'paused': paused,
+                                 'manualPaused': manual,
+                                 'blocked': sorted(get_blocked_node_ids()),
+                                 'cluster': cluster_result})
+
+        @login_required
         def api_dispatch_rules(request):
             """派发时段规则：规则列表、可选节点、当前生效状态。"""
-            from app.dispatch_rules import load_rules, get_blocked_node_ids, is_rule_active
+            from app.dispatch_rules import load_rules, get_blocked_node_ids, is_rule_active, load_manual_paused
             now = datetime.datetime.now()
             rules = load_rules()
             nodes = [{'id': n.id,
@@ -749,6 +772,7 @@ class Plugin(PluginBase):
                 'active': [r['id'] for r in rules if is_rule_active(r, now)],
                 'canManage': can_manage(request.user),
                 'clusterConfigured': bool(self.cluster_cfg()[0]),
+                'manualPaused': load_manual_paused(),
             })
 
         @login_required
@@ -791,6 +815,7 @@ class Plugin(PluginBase):
             MountPoint('api/cluster/sync$', api_cluster_sync),
             MountPoint('api/dispatch-rules$', api_dispatch_rules),
             MountPoint('api/dispatch-rules/save$', api_dispatch_rules_save),
+            MountPoint('api/node/(?P<pk>\\d+)/pause$', api_node_pause),
             MountPoint('api/projects$', api_projects),
             MountPoint('api/serverfiles$', api_serverfiles),
             MountPoint('api/serverfiles/import$', api_serverfiles_import),

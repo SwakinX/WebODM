@@ -26,7 +26,8 @@ from app.plugins.data_store import GlobalDataStore
 logger = logging.getLogger('app.logger')
 
 NAMESPACE = 'nodefleet'
-RULES_KEY = 'dispatch_rules'          # 规则 JSON
+RULES_KEY = 'dispatch_rules'          # 时段规则 JSON
+MANUAL_KEY = 'dispatch_manual_paused' # 手动暂停的节点 id 列表（优先级最高）
 LOCKED_KEY = 'dispatch_rule_locked'   # 上次由规则锁定的集群节点 name 列表
 
 ALL_DAYS = '1111111'                  # 周一..周日
@@ -108,6 +109,46 @@ def save_rules(rules):
     return normalized
 
 
+def load_manual_paused():
+    """手动暂停的节点 id 列表；异常时返回空列表。"""
+    try:
+        raw = get_store().get_string(MANUAL_KEY, '')
+        if not raw:
+            return []
+        data = json.loads(raw)
+        if not isinstance(data, list):
+            return []
+        out = []
+        for value in data:
+            try:
+                node_id = int(value)
+                if node_id not in out:
+                    out.append(node_id)
+            except (TypeError, ValueError):
+                continue
+        return out
+    except Exception as e:
+        logger.warning('读取手动暂停列表失败（按空列表处理）：%s', e)
+        return []
+
+
+def set_manual_paused(node_id, paused):
+    """手动暂停/恢复一个节点，返回最新列表；保存后立刻失效派发缓存。"""
+    try:
+        node_id = int(node_id)
+    except (TypeError, ValueError):
+        return load_manual_paused()
+    ids = set(load_manual_paused())
+    if paused:
+        ids.add(node_id)
+    else:
+        ids.discard(node_id)
+    result = sorted(ids)
+    get_store().set_string(MANUAL_KEY, json.dumps(result))
+    invalidate_cache()
+    return result
+
+
 def is_rule_active(rule, now=None):
     """
     规则在给定本地时间是否生效。
@@ -138,8 +179,13 @@ def is_rule_active(rule, now=None):
     return today_part or prev_part
 
 
-def compute_blocked(rules, now=None):
-    """返回被禁用的 ProcessingNode id 集合；allow 规则优先。"""
+def compute_blocked(rules, now=None, manual=None):
+    """
+    返回被禁用的 ProcessingNode id 集合。
+
+    时段规则之间 allow 优先于 block；手动暂停（manual）优先级最高，
+    不受例外规则影响，保证节点卡片上的「暂停 / 恢复」开关一定生效。
+    """
     now = now or datetime.datetime.now()
     blocked, allowed = set(), set()
     for rule in rules or []:
@@ -147,7 +193,7 @@ def compute_blocked(rules, now=None):
             continue
         target = allowed if rule.get('mode') == 'allow' else blocked
         target.update(rule.get('node_ids', []))
-    return frozenset(blocked - allowed)
+    return frozenset((blocked - allowed) | set(manual or []))
 
 
 def get_blocked_node_ids(now=None):
@@ -156,7 +202,7 @@ def get_blocked_node_ids(now=None):
         with _cache_lock:
             if now is None and (time.time() - _cache['ts']) < CACHE_TTL:
                 return _cache['blocked']
-            ids = compute_blocked(load_rules(), now)
+            ids = compute_blocked(load_rules(), now, load_manual_paused())
             if now is None:
                 _cache['ts'] = time.time()
                 _cache['blocked'] = ids
