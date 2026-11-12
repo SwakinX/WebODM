@@ -211,6 +211,8 @@ class Plugin(PluginBase):
             ?probe=1：并行直连各节点 /info 拉实时资源（内存/CPU/实时队列），耗时取决于节点可达性。
             不带 probe：仅返回 DB 数据，立即响应——页面秒开，前端随后再调 probe 在后台更新状态。
             """
+            from app.dispatch_rules import get_blocked_node_ids
+            blocked = sorted(get_blocked_node_ids())
             probe = request.GET.get('probe') == '1'
             pk_only = request.GET.get('pk')
             manage = can_manage(request.user)
@@ -249,7 +251,8 @@ class Plugin(PluginBase):
 
             if not probe:
                 rows = sorted((base_row(n) for n in nodes), key=lambda d: d['label'])
-                return JsonResponse({'nodes': rows, 'canManage': manage, 'fresh': False})
+                return JsonResponse({'nodes': rows, 'canManage': manage, 'fresh': False,
+                                     'blocked': blocked})
 
             def fetch(node):
                 d = base_row(node)
@@ -281,7 +284,8 @@ class Plugin(PluginBase):
             with ThreadPoolExecutor(max_workers=16) as ex:
                 rows = list(ex.map(fetch, nodes))
             rows.sort(key=lambda d: d['label'])
-            return JsonResponse({'nodes': rows, 'canManage': manage, 'fresh': True})
+            return JsonResponse({'nodes': rows, 'canManage': manage, 'fresh': True,
+                                 'blocked': blocked})
 
         @login_required
         def api_node_console(request, pk):

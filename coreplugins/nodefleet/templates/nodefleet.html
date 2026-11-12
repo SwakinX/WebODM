@@ -227,7 +227,7 @@
 (function () {
     /* 管理员权限：模板给初始值，后端 api/nodes 每次响应校准（统一用 state.canManage） */
     var STATUS = { 10: ['排队', 'nf-queued'], 20: ['运行中', 'nf-running'], 30: ['失败', 'nf-failed'], 40: ['完成', 'nf-done'], 50: ['已取消', 'nf-canceled'] };
-    var state = { nodes: [], canManage: {{ can_manage|yesno:'true,false' }}, openNode: null, probing: false, editLabel: null, lastScan: null, cluster: null, showCfg: false, clusterCollapsed: true, rules: [], ruleNodes: [], rulesMeta: null, editRuleId: null };
+    var state = { nodes: [], canManage: {{ can_manage|yesno:'true,false' }}, openNode: null, probing: false, editLabel: null, lastScan: null, cluster: null, showCfg: false, clusterCollapsed: true, rules: [], ruleNodes: [], rulesMeta: null, editRuleId: null, blocked: [] };
     var csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
     /* ---------- 工具 ---------- */
@@ -317,11 +317,18 @@
         rows = rows.slice().sort(function (a, b) {
             return (b.online - a.online) || a.label.localeCompare(b.label);
         });
+        var members = clusterMembers();
+        var blocked = {};
+        (state.blocked || []).forEach(function (id) { blocked[id] = true; });
         wrap.innerHTML = '<div class="row" style="margin:0 -6px;">' + rows.map(function (n) {
             var engine = esc(n.engineVersion ? n.engine + ' ' + n.engineVersion : (n.engine || '-'));
+            var member = members[n.hostname + ':' + n.port] || members[esc(n.hostname + ':' + n.port)];
+            var badges = '';
+            if (member) badges += ' ' + chip('集群', 'nf-online');
+            if (member && member.locked) badges += ' ' + chip('已锁定', 'nf-queued');
+            if (blocked[n.id]) badges += ' ' + chip('派发暂停', 'nf-canceled');
             var title = '<div class="nf-card-head"><span class="nf-card-title">' + chip(n.online ? '在线' : '离线', n.online ? 'nf-online' : 'nf-offline') +
-                ' <span id="nf-title-' + n.id + '">' + esc(n.label) + '</span>' +
-                (clusterMembers()[esc(n.hostname + ':' + n.port)] ? ' ' + chip('集群', 'nf-online') : '') +
+                ' <span id="nf-title-' + n.id + '">' + esc(n.label) + '</span>' + badges +
                 (state.canManage ? '<button class="btn btn-default btn-xs" title="重命名（直接编辑名称）" onclick="NodeFleet.rename(' + n.id + ')" style="margin-left:6px;"><i class="fa fa-pen"></i></button>' : '') +
                 '</span><span>' +
                 (state.canManage ? '<button class="btn btn-default btn-xs" title="打开该节点的原始管理面板" onclick="NodeFleet.openConsole(' + n.id + ')"><i class="fa fa-external-link-alt"></i> 节点面板</button>' : '') +
@@ -413,11 +420,14 @@
                 state.canManage = j.canManage;
                 if (probe) saveCache(j.nodes);   // 只缓存探测到的完整数据
             }
+            state.blocked = j.blocked || [];
             state.probing = (probe && !pk) ? false : state.probing;
             if (!probe) document.getElementById('probeHint').style.display = 'none';
             // 编辑节点名时不要重建卡片，否则输入框和正在输入的内容会被轮询冲掉
             if (state.editLabel == null) renderAll();
             if (state.openNode != null) refreshDrawer(true);
+            // 集群成员与锁定状态跟着节点一起刷新（30 秒轮询也走这里）
+            loadCluster();
         }).catch(function (e) {
             state.probing = false;
             document.getElementById('probeHint').style.display = 'none';
@@ -425,9 +435,9 @@
         });
     }
     function refreshAll() {
-        // 先秒开 DB 数据，再串行做一次实时探测；串行避免定时器造成的重复/叠加探测
+        // 先秒开 DB 数据，再串行做一次实时探测；串行避免定时器造成的重复/叠加探测。
+        // 集群状态由 loadNodes 成功后统一刷新，避免两套独立的刷新节奏。
         loadNodes(false).then(function () { return loadNodes(true); });
-        loadCluster();
     }
 
     /* ---------- ClusterODX 集群 ---------- */
@@ -435,13 +445,16 @@
         return api('api/cluster').then(function (j) {
             state.cluster = j;
             renderCluster();
-            renderNodes();   // 节点卡片补集群徽章
+            // 节点卡片补集群 / 锁定徽章；编辑名称时不要重建卡片
+            if (state.editLabel == null) renderNodes();
         }).catch(function () { /* 静默 */ });
     }
     function clusterMembers() {
-        var set = {};
-        (state.cluster && state.cluster.reachable ? state.cluster.nodes : []).forEach(function (n) { set[n.name] = true; });
-        return set;
+        var map = {};
+        (state.cluster && state.cluster.reachable ? state.cluster.nodes : []).forEach(function (n) {
+            if (n && n.name) map[n.name] = n;
+        });
+        return map;
     }
     function settingsForm(url) {
         return '<div class="nf-inputrow">' +
@@ -1034,6 +1047,7 @@
         }).then(function () {
             toast('派发规则已保存', 'ok');
             loadRuleData();
+            loadNodes(false);   // 立刻刷新节点徽章与集群状态，不用等 30 秒
         }).catch(function (e) { toast('保存失败：' + e.message, 'err'); });
     });
 
