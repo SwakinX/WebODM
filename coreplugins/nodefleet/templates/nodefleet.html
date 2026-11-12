@@ -329,9 +329,12 @@
             var badges = '';
             if (member) badges += ' ' + chip('集群', 'nf-online');
             if (paused) badges += ' ' + chip('暂停派发', 'nf-queued');
+            // 重命名按钮放进 nf-title span、紧跟名称：位置不随徽章数量漂移；
+            // 进入编辑态时 rename() 会整体替换这个 span，按钮自动消失。
             var title = '<div class="nf-card-head"><span class="nf-card-title">' + chip(n.online ? '在线' : '离线', n.online ? 'nf-online' : 'nf-offline') +
-                ' <span id="nf-title-' + n.id + '">' + esc(n.label) + '</span>' + badges +
-                (state.canManage ? '<button class="btn btn-default btn-xs" title="重命名（直接编辑名称）" onclick="NodeFleet.rename(' + n.id + ')" style="margin-left:6px;"><i class="fa fa-pen"></i></button>' : '') +
+                ' <span id="nf-title-' + n.id + '">' + esc(n.label) +
+                (state.canManage && state.editLabel !== n.id ? '<button class="btn btn-default btn-xs" title="重命名（直接编辑名称）" onclick="NodeFleet.rename(' + n.id + ')" style="margin-left:6px;"><i class="fa fa-pen"></i></button>' : '') +
+                '</span>' + badges +
                 '</span><span>' +
                 (state.canManage ? '<button class="btn btn-default btn-xs" title="打开该节点的原始管理面板" onclick="NodeFleet.openConsole(' + n.id + ')"><i class="fa fa-external-link-alt"></i> 节点面板</button>' : '') +
                 '</span></div>';
