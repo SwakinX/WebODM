@@ -920,6 +920,17 @@
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: 'label=' + encodeURIComponent(v)
             }).then(function (j) {
+                // 回写本地数据，否则 renderAll() 仍用旧名称，看起来「要刷新才生效」
+                var n = nodeById(nodeId);
+                if (n) n.label = j.label;
+                // 同步缓存里的别名，避免下次打开页面先闪一下旧名（只改 label，保留缓存详情）
+                try {
+                    var c = loadCache();
+                    if (c && c.nodes) {
+                        c.nodes.forEach(function (x) { if (x.id === nodeId) x.label = j.label; });
+                        saveCache(c.nodes);
+                    }
+                } catch (e) { }
                 toast('已重命名为 ' + j.label, 'ok');
                 renderAll();
             }).catch(function (e) { toast('重命名失败：' + e.message, 'err'); });

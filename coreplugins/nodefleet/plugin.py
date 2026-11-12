@@ -38,6 +38,28 @@ MAX_SCAN_ADDRESSES = 4096
 DEFAULT_SCAN_PORT = 3001
 
 
+def default_node_label(hostname):
+    """节点默认别名：IPv4 用最后一段（192.168.5.211 -> 211），非 IPv4 用主机名本身。"""
+    host = (hostname or '').strip()
+    parts = host.split('.')
+    if len(parts) == 4:
+        try:
+            if all(p.isdigit() and 0 <= int(p) <= 255 for p in parts):
+                return parts[-1]
+        except (ValueError, TypeError):
+            pass
+    return host or 'node'
+
+
+def display_label(node):
+    """列表展示用别名：旧默认值 host:port 也显示为 IP 尾数，用户自定义名称原样保留。"""
+    raw = (node.label or '').strip()
+    legacy = '{}:{}'.format(node.hostname, node.port)
+    if not raw or raw == legacy:
+        return default_node_label(node.hostname)
+    return raw
+
+
 def JsonResponse(payload, status=200):
     return HttpResponse(json.dumps(payload, ensure_ascii=False), content_type='application/json', status=status)
 
@@ -229,7 +251,7 @@ class Plugin(PluginBase):
                 busy = node.task_set.exclude(status__in=[30, 40, 50]).count()
                 d = {
                     'id': node.id,
-                    'label': node.label or "{}:{}".format(node.hostname, node.port),
+                    'label': display_label(node),
                     'hostname': node.hostname,
                     'port': node.port,
                     'online': bool(node.is_online()),
@@ -347,7 +369,7 @@ class Plugin(PluginBase):
             if len(label) > 64:
                 return JsonResponse({'error': '名称过长（64 字符以内）'}, status=400)
             if not label:
-                label = "{}:{}".format(node.hostname, node.port)   # 留空恢复默认
+                label = default_node_label(node.hostname)   # 留空恢复默认（IP 尾数）
             node.label = label
             node.save()
             return JsonResponse({'success': True, 'label': node.label})
@@ -509,9 +531,11 @@ class Plugin(PluginBase):
             except (TypeError, ValueError):
                 return JsonResponse({'error': '端口不合法'}, status=400)
             token = (request.POST.get('token') or '').strip()
-            label = (request.POST.get('label') or '').strip() or "{}:{}".format(hostname, port)
+            label = (request.POST.get('label') or '').strip()
             if not hostname:
                 return JsonResponse({'error': '请填写 IP 或主机名'}, status=400)
+            if not label:
+                label = default_node_label(hostname)
 
             if ProcessingNode.objects.filter(hostname=hostname, port=port).exists():
                 return JsonResponse({'error': '节点已存在'}, status=409)
@@ -713,7 +737,7 @@ class Plugin(PluginBase):
             now = datetime.datetime.now()
             rules = load_rules()
             nodes = [{'id': n.id,
-                      'label': n.label or '{}:{}'.format(n.hostname, n.port),
+                      'label': display_label(n),
                       'host': '{}:{}'.format(n.hostname, n.port)}
                      for n in get_user_nodes(request.user)]
             return JsonResponse({
