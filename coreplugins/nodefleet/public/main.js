@@ -14,8 +14,11 @@
 
     /* ---------- 基础工具 ---------- */
     function getCsrf() {
+        // 契约：始终返回 Promise。以前命中 cookie 时直接返回字符串，
+        // open()/api() 对它调 .then() 会抛 "getCsrf(...).then is not a function"，
+        // 表现为点「从服务器导入」完全没反应。
         var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
-        if (m) return decodeURIComponent(m[1]);
+        if (m) return Promise.resolve(decodeURIComponent(m[1]));
         return api('/plugins/nodefleet/api/csrf').then(function (j) {
             CSRF = j.csrf;
             return CSRF;
@@ -26,7 +29,7 @@
         opts.headers = opts.headers || {};
         opts.credentials = 'same-origin';
         var pre = (opts.method === 'POST' && !opts.headers['X-CSRFToken'])
-            ? getCsrf().then(function (t) { opts.headers['X-CSRFToken'] = t; })
+            ? Promise.resolve(getCsrf()).then(function (t) { opts.headers['X-CSRFToken'] = t; })
             : Promise.resolve();
         return pre.then(function () { return fetch(path, opts); }).then(function (r) {
             return r.json().then(function (j) {
@@ -150,7 +153,7 @@
     /* ---------- 全局入口（ProjectListItem 的导入菜单调用） ---------- */
     window.NodeFleetServerPicker = {
         open: function (projectId, onDone) {
-            getCsrf().then(function () { openPicker(projectId, onDone); });
+            Promise.resolve(getCsrf()).then(function () { openPicker(projectId, onDone); });
         }
     };
 })();

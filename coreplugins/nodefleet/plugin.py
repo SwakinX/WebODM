@@ -235,7 +235,12 @@ def is_importable(filename):
 
 class Plugin(PluginBase):
     def include_js_files(self):
-        return ['main.js']
+        # 用文件 mtime 作版本号：main.js 一改，浏览器缓存自动失效
+        try:
+            version = int(os.path.getmtime(self.get_path('public', 'main.js')))
+        except OSError:
+            version = 0
+        return ['main.js?v={}'.format(version)]
 
     def cluster_cfg(self):
         """ClusterODX admin web 地址与密码（存 GlobalDataStore，服务器侧）。"""
