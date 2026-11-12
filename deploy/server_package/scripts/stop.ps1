@@ -48,9 +48,18 @@ $procs = Get-Process python, redis-server, postgres -ErrorAction SilentlyContinu
     }
 if ($procs) {
     foreach ($p in $procs) {
-        Write-Host ("[stop] 终止 {0} PID={1}（含子进程树）..." -f $p.Name, $p.ProcessId)
+        # Get-Process 的 PID 属性是 Id（ProcessId 属于 CIM/Win32_Process）；
+        # 写成 $p.ProcessId 会取到空值，taskkill 收到空的 /PID 并报
+        # "Invalid syntax. Value expected for '/PID'"（2026-11-12 实测）。
+        $procId = 0
+        try { $procId = [int]$p.Id } catch {}
+        if ($procId -le 0) {
+            Write-Host ("[stop] 跳过 {0}：取不到 PID" -f $p.ProcessName) -ForegroundColor Yellow
+            continue
+        }
+        Write-Host ("[stop] 终止 {0} PID={1}（含子进程树）..." -f $p.ProcessName, $procId)
         # 不再静默吞掉 taskkill 的错误，失败原因直接打到窗口，便于定位权限问题
-        & taskkill /PID $($p.ProcessId) /T /F 2>&1 | ForEach-Object { Write-Host "  $_" }
+        & taskkill /PID $procId /T /F 2>&1 | ForEach-Object { Write-Host "  $_" }
     }
     Start-Sleep -Seconds 1
     # 兜底：taskkill 失败（权限/句柄）时改用 Stop-Process，并校验是否真的清干净
