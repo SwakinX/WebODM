@@ -165,9 +165,9 @@
 
 <script>
 (function () {
-    var CAN_MANAGE = {{ can_manage|yesno:'true,false' }};
+    /* 管理员权限：模板给初始值，后端 api/nodes 每次响应校准（统一用 state.canManage） */
     var STATUS = { 10: ['排队', 'nf-queued'], 20: ['运行中', 'nf-running'], 30: ['失败', 'nf-failed'], 40: ['完成', 'nf-done'], 50: ['已取消', 'nf-canceled'] };
-    var state = { nodes: [], canManage: CAN_MANAGE, openNode: null, probing: false, editLabel: null, lastScan: null, cluster: null, showCfg: false, clusterCollapsed: true };
+    var state = { nodes: [], canManage: {{ can_manage|yesno:'true,false' }}, openNode: null, probing: false, editLabel: null, lastScan: null, cluster: null, showCfg: false, clusterCollapsed: true };
     var csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
     /* ---------- 工具 ---------- */
@@ -181,7 +181,9 @@
         opts.headers = opts.headers || {};
         if (opts.method === 'POST') opts.headers['X-CSRFToken'] = csrf;
         return fetch(path, opts).then(function (r) {
-            return r.json().then(function (j) {
+            return r.json().catch(function () {
+                throw new Error('HTTP ' + r.status + '（响应不是 JSON）');
+            }).then(function (j) {
                 if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
                 return j;
             });
@@ -249,7 +251,7 @@
         var rows = state.nodes;
         if (!rows.length) {
             wrap.innerHTML = '<div class="nf-panel"><div class="nf-empty"><i class="fa fa-server"></i>还没有任何节点。' +
-                (CAN_MANAGE ? '用上方扫描或手动添加。' : '请联系管理员添加。') + '</div></div>';
+                (state.canManage ? '用上方扫描或手动添加。' : '请联系管理员添加。') + '</div></div>';
             return;
         }
         rows = rows.slice().sort(function (a, b) {
@@ -260,9 +262,9 @@
             var title = '<div class="nf-card-head"><span class="nf-card-title">' + chip(n.online ? '在线' : '离线', n.online ? 'nf-online' : 'nf-offline') +
                 ' <span id="nf-title-' + n.id + '">' + esc(n.label) + '</span>' +
                 (clusterMembers()[esc(n.hostname + ':' + n.port)] ? ' ' + chip('集群', 'nf-online') : '') +
-                (CAN_MANAGE ? '<button class="btn btn-default btn-xs" title="重命名（直接编辑名称）" onclick="NodeFleet.rename(' + n.id + ')" style="margin-left:6px;"><i class="fa fa-pen"></i></button>' : '') +
+                (state.canManage ? '<button class="btn btn-default btn-xs" title="重命名（直接编辑名称）" onclick="NodeFleet.rename(' + n.id + ')" style="margin-left:6px;"><i class="fa fa-pen"></i></button>' : '') +
                 '</span><span>' +
-                (CAN_MANAGE && n.consoleUrl ? '<a class="btn btn-default btn-xs" href="' + esc(n.consoleUrl) + '" target="_blank" title="打开该节点的管理页面"><i class="fa fa-external-link-alt"></i> 节点面板</a>' : '') +
+                (state.canManage ? '<button class="btn btn-default btn-xs" title="打开该节点的原始管理面板" onclick="NodeFleet.openConsole(' + n.id + ')"><i class="fa fa-external-link-alt"></i> 节点面板</button>' : '') +
                 '</span></div>';
             var meta = '<div class="nf-card-meta">' + esc(n.hostname + ':' + n.port) + ' · ' + engine + '</div>';
             var grid = '<div class="nf-grid">' +
@@ -275,7 +277,7 @@
             var ops = '<div class="nf-card-actions">' +
                 '<button class="btn btn-primary btn-xs" onclick="NodeFleet.toggleTasks(' + n.id + ')"><i class="fa fa-tasks"></i> 任务管理</button>' +
                 '<button class="btn btn-warning btn-xs" onclick="NodeFleet.probeNode(' + n.id + ', this)"><i class="fa fa-sync"></i> 检测</button>' +
-                (CAN_MANAGE ? '<button class="btn btn-danger btn-xs" onclick="NodeFleet.delNode(' + n.id + ')"><i class="fa fa-trash"></i> 删除节点</button>' : '') +
+                (state.canManage ? '<button class="btn btn-danger btn-xs" onclick="NodeFleet.delNode(' + n.id + ')"><i class="fa fa-trash"></i> 删除节点</button>' : '') +
                 '</div>';
             return '<div class="col-lg-4 col-md-6 col-sm-12" style="padding: 0 6px;"><div class="nf-card ' + (n.online ? 'on' : 'off') + '" id="nf-node-' + n.id + '">' +
                 title + meta + grid + err + ops + '</div></div>';
@@ -293,12 +295,15 @@
     function saveCache(nodes) {
         try { localStorage.setItem('nf_nodes_cache', JSON.stringify({ ts: Date.now(), nodes: nodes })); } catch (e) { }
     }
+    var CACHE_TTL_MS = 24 * 60 * 60 * 1000;   // 缓存最多用于秒开 24 小时，过期不再展示旧详情
     function loadCache() {
         try {
             var raw = localStorage.getItem('nf_nodes_cache');
             if (!raw) return null;
             var j = JSON.parse(raw);
-            return (j && Array.isArray(j.nodes)) ? j : null;
+            if (!j || !Array.isArray(j.nodes)) return null;
+            if (!j.ts || (Date.now() - j.ts) > CACHE_TTL_MS) return null;
+            return j;
         } catch (e) { return null; }
     }
 
@@ -319,7 +324,6 @@
             DETAIL_KEYS.forEach(function (k) {
                 if (n[k] == null && old[k] != null) n[k] = old[k];
             });
-            if (!n.consoleUrl && old.consoleUrl) n.consoleUrl = old.consoleUrl;
             return n;
         });
     }
@@ -361,9 +365,8 @@
         });
     }
     function refreshAll() {
-        loadNodes(false).then(function () {
-            setTimeout(function () { if (!state.probing) loadNodes(true); }, 300);
-        });
+        // 先秒开 DB 数据，再串行做一次实时探测；串行避免定时器造成的重复/叠加探测
+        loadNodes(false).then(function () { return loadNodes(true); });
         loadCluster();
     }
 
@@ -386,6 +389,22 @@
             '<input type="password" id="clusterPass" class="nf-input" placeholder="admin 密码(未设则留空)" style="width:170px;">' +
             '<button class="btn btn-primary btn-sm" id="clusterSaveBtn"><i class="fa fa-check"></i> 保存并测试</button></div>';
     }
+    // 集群 admin 地址不在页面上直接展示，只作为「管理面板」按钮的目标
+    function clusterAdminUrl(url) {
+        var u = String(url || '').trim();
+        if (!u) return '';
+        if (!/^https?:\/\//i.test(u)) u = 'http://' + u;   // 后端已规范化，这里兜底
+        return u;
+    }
+    function clusterAdminButton(url) {
+        var u = clusterAdminUrl(url);
+        if (!u) return '';
+        // 链接在可点击的面板头内，阻止冒泡，避免点链接误触折叠
+        return ' <a class="btn btn-default btn-xs" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer" ' +
+            'title="打开 ClusterODX 原始管理面板" onclick="event.stopPropagation()" style="margin-left:10px;">' +
+            '<i class="fa fa-external-link-alt"></i> 管理面板</a>';
+    }
+
     function toggleCluster(ev) {
         // 折叠按钮位于可点击的面板头内，阻止冒泡，避免一次点击切换两次
         if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -397,13 +416,16 @@
         var el = document.getElementById('clusterPanel');
         if (!el) return;
         var c = state.cluster;
-        if (!c || (!c.configured && !CAN_MANAGE)) { el.innerHTML = ''; return; }
+        if (!c || (!c.configured && !state.canManage)) { el.innerHTML = ''; return; }
         var head, body = '';
         if (!c.configured) {
             head = chip('未配置', 'nf-canceled') + ' <b>ClusterODX 集群</b><span class="nf-hint" style="margin-left:8px;">配置后，新添加的节点自动注册进集群（负载均衡 + split-merge 大任务切分）</span>';
-            if (CAN_MANAGE) body = settingsForm(c.url);
+            if (state.canManage) body = settingsForm(c.url);
         } else if (c.reachable) {
-            head = chip('已连接', 'nf-online') + ' <b>ClusterODX 集群</b><span class="nf-hint" style="margin-left:8px;">' + esc(c.url) + (c.info && c.info.version ? ' · v' + esc(c.info.version) : '') + ' · ' + (c.nodes || []).length + ' 个成员</span>';
+            head = chip('已连接', 'nf-online') + ' <b>ClusterODX 集群</b>' +
+                '<span class="nf-hint" style="margin-left:8px;">' +
+                (c.info && c.info.version ? 'v' + esc(c.info.version) + ' · ' : '') +
+                (c.nodes || []).length + ' 个成员</span>' + clusterAdminButton(c.url);
             var rows = (c.nodes || []).map(function (n) {
                 return '<tr><td>' + esc(n.name) + '</td><td>' + chip(n.online ? '在线' : '离线', n.online ? 'nf-online' : 'nf-offline') + '</td><td>' +
                     n.queue + ' / ' + (n.maxParallel != null ? n.maxParallel : '-') + '</td><td>' + esc(n.version || '-') + '</td><td>' +
@@ -413,16 +435,16 @@
                 ? '<table class="nf-table"><thead><tr><th>集群成员</th><th>状态</th><th>队列/并行</th><th>版本</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>'
                 : '<div class="nf-hint" style="padding:6px 0;">集群中暂无节点（添加节点时会自动注册，或点下方同步）</div>';
             if (c.error) body += '<div class="nf-err">成员列表读取失败：' + esc(c.error) + '</div>';
-            if (CAN_MANAGE) {
+            if (state.canManage) {
                 body += '<div style="margin-top:10px;">' +
                     '<button class="btn btn-default btn-xs" onclick="NodeFleet.clusterSync()"><i class="fa fa-link"></i> 把 WebODM 节点同步进集群</button> ' +
                     '<button class="btn btn-default btn-xs" onclick="NodeFleet.clusterToggleCfg()"><i class="fa fa-cog"></i> 配置</button></div>';
                 if (state.showCfg) body += '<div style="margin-top:8px;">' + settingsForm(c.url) + '</div>';
             }
         } else {
-            head = chip('不可达', 'nf-failed') + ' <b>ClusterODX 集群</b><span class="nf-hint" style="margin-left:8px;">' + esc(c.url) + '</span>';
+            head = chip('不可达', 'nf-failed') + ' <b>ClusterODX 集群</b>' + clusterAdminButton(c.url);
             body = '<div class="nf-err">' + esc(c.error) + '</div>';
-            if (CAN_MANAGE) body += '<div style="margin-top:8px;">' + settingsForm(c.url) + '</div>';
+            if (state.canManage) body += '<div style="margin-top:8px;">' + settingsForm(c.url) + '</div>';
         }
         // 默认折叠：头部始终可见（含状态与成员数摘要），点击头部或箭头展开/收起详情
         var collapsed = state.clusterCollapsed;
@@ -440,9 +462,9 @@
         // 添加面板头部的集群状态行（同一入口）
         var inline = document.getElementById('clusterInline');
         if (inline) {
-            if (!c.configured) inline.innerHTML = chip('集群未配置', 'nf-queued') + (CAN_MANAGE ? ' <a href="javascript:void(0)" class="nf-hint" onclick="NodeFleet.clusterToggleCfg()">去配置</a>' : '');
+            if (!c.configured) inline.innerHTML = chip('集群未配置', 'nf-queued') + (state.canManage ? ' <a href="javascript:void(0)" class="nf-hint" onclick="NodeFleet.clusterToggleCfg()">去配置</a>' : '');
             else if (c.reachable) inline.innerHTML = chip('集群已连接 · ' + (c.nodes || []).length + ' 个成员', 'nf-online');
-            else inline.innerHTML = chip('集群不可达', 'nf-failed') + (CAN_MANAGE ? ' <a href="javascript:void(0)" class="nf-hint" onclick="NodeFleet.clusterToggleCfg()">去配置</a>' : '');
+            else inline.innerHTML = chip('集群不可达', 'nf-failed') + (state.canManage ? ' <a href="javascript:void(0)" class="nf-hint" onclick="NodeFleet.clusterToggleCfg()">去配置</a>' : '');
         }
     }
 
@@ -454,14 +476,15 @@
         var shownNote = (data.shown != null && data.total > data.shown)
             ? '，仅显示最近 ' + data.shown + ' 个' : '';
         document.getElementById('drawerMeta').textContent = node ? (node.hostname + ':' + node.port + ' · 共 ' + data.total + ' 个任务' + shownNote + '，按创建时间倒序') : '';
-        var termCount = data.tasks.filter(function (k) { return k.ok && [30, 40, 50].indexOf(k.statusCode) >= 0; }).length;
-        document.getElementById('drawerTools').innerHTML = (CAN_MANAGE && termCount)
-            ? '<button class="btn btn-warning btn-xs" onclick="NodeFleet.cleanup(' + nodeId + ')"><i class="fa fa-trash"></i> 清理全部终态任务（' + termCount + '）——失败/完成/已取消，排队运行中不受影响</button>'
-            : '<span class="nf-hint">没有可清理的终态任务</span>';
+        // 后端 cleanup 遍历节点上全部任务（不受列表 200 条上限影响），
+        // 因此不再把「当前显示的任务数」当成可清理总数，避免误导。
+        document.getElementById('drawerTools').innerHTML = state.canManage
+            ? '<button class="btn btn-warning btn-xs" title="清理节点上全部终态任务（失败/完成/已取消），不受列表显示数量限制；排队与运行中的任务不受影响" onclick="NodeFleet.cleanup(' + nodeId + ')"><i class="fa fa-trash"></i> 清理全部终态任务</button>'
+            : '<span class="nf-hint">仅管理员可清理节点任务</span>';
         var rows = data.tasks.map(function (k) {
             if (!k.ok) return '<tr><td colspan="7" class="nf-err">读取失败：' + esc(k.error) + '</td></tr>';
             var st = STATUS[k.statusCode] || ['未知', 'nf-canceled'];
-            var del = CAN_MANAGE ? '<button class="btn btn-danger btn-xs" onclick="NodeFleet.delTask(' + nodeId + ',' + esc(JSON.stringify(String(k.uuid))) + ')">删除</button>' : '';
+            var del = state.canManage ? '<button class="btn btn-danger btn-xs" onclick="NodeFleet.delTask(' + nodeId + ',' + esc(JSON.stringify(String(k.uuid))) + ')">删除</button>' : '';
             var prog = k.progress != null ? '<div class="nf-progress"><div style="width:' + Math.min(100, Math.round(k.progress)) + '%"></div></div>' + Math.round(k.progress) + '%' : '-';
             return '<tr>' +
                 '<td><b>' + esc(k.name) + '</b><div class="nf-uuid">' + esc(k.uuid.substring(0, 8)) + '</div>' + (k.errorMessage ? '<div class="nf-err">' + esc(k.errorMessage) + '</div>' : '') + '</td>' +
@@ -535,6 +558,12 @@
 
     /* ---------- 对外动作 ---------- */
     window.NodeFleet = {
+        openConsole: function (nodeId) {
+            // 控制台 URL 含 token，改为点击时向后端取，避免 token 出现在页面 HTML / 缓存里
+            api('api/node/' + nodeId + '/console').then(function (j) {
+                window.open(j.url, '_blank', 'noopener');
+            }).catch(function (e) { toast('打开节点面板失败：' + e.message, 'err'); });
+        },
         openAdd: function () { openAdd(); },
         closeAdd: function () { closeAdd(); },
         toggleCluster: function (ev) { toggleCluster(ev); },
@@ -753,7 +782,13 @@
     // 2) 秒开 DB 数据 → 3) 后台探测更新（探测成功会写回缓存）
     // 探测时机：首次打开全量一次；之后 30 秒仅静默读 DB（不反复探测），需要时用卡片 ⟳ 单独检测或顶部刷新
     refreshAll();
-    setInterval(function () { if (!state.probing) loadNodes(false); }, 30000);
+    var pollTicks = 0;
+    setInterval(function () {
+        if (state.probing) return;
+        pollTicks++;
+        // 每 6 次（约 3 分钟）做一次实时探测，其余只拉 DB，兼顾实时性与开销
+        loadNodes(pollTicks % 6 === 0);
+    }, 30000);
 })();
 </script>
 {% endblock %}

@@ -5,6 +5,7 @@ import re
 import shutil
 import socket
 from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlparse
 
 import requests
 from django.conf import settings
@@ -26,6 +27,8 @@ TERMINAL_STATUS_CODES = (STATUS_FAILED, STATUS_COMPLETED, STATUS_CANCELED)
 
 # 单节点一次最多展示的任务数（防止老节点积压上千任务拖垮面板）
 MAX_TASKS_PER_NODE = 200
+# 端口扫描上限：/20 = 4096 个地址；更大的网段会长时间占满线程池
+MAX_SCAN_ADDRESSES = 4096
 
 # 扫描默认端口：NodeODX 便携包 deploy.ps1 的部署默认端口（3000 已留给 ClusterODX）
 DEFAULT_SCAN_PORT = 3001
@@ -178,9 +181,8 @@ class Plugin(PluginBase):
                     'error': '',
                     'fresh': False,
                 }
-                if manage:
-                    d['consoleUrl'] = "http://{}:{}/{}".format(node.hostname, node.port,
-                                                               ("?token={}".format(node.token) if node.token else ""))
+                # 控制台 URL 含 token，改由 api/node/<pk>/console 按需返回，
+                # 不再随节点列表下发到页面 HTML / 浏览器缓存
                 return d
 
             if not probe:
@@ -218,6 +220,19 @@ class Plugin(PluginBase):
                 rows = list(ex.map(fetch, nodes))
             rows.sort(key=lambda d: d['label'])
             return JsonResponse({'nodes': rows, 'canManage': manage, 'fresh': True})
+
+        @login_required
+        def api_node_console(request, pk):
+            """返回节点控制台 URL（含 token），仅管理员；避免 token 出现在页面 HTML / 浏览器缓存。"""
+            if not can_manage(request.user):
+                return JsonResponse({'error': '仅管理员可打开节点控制台'}, status=403)
+            node = get_user_nodes(request.user).filter(pk=pk).first()
+            if node is None:
+                return JsonResponse({'error': '节点不存在或无权限'}, status=404)
+            url = "http://{}:{}/{}".format(
+                node.hostname, node.port,
+                "?token={}".format(node.token) if node.token else "")
+            return JsonResponse({'url': url})
 
         @login_required
         def api_node_tasks(request, pk):
@@ -373,8 +388,8 @@ class Plugin(PluginBase):
                 net = ipaddress.ip_network(cidr, strict=False)
             except ValueError as e:
                 return JsonResponse({'error': '网段格式不合法：{}'.format(e)}, status=400)
-            if net.num_addresses > 65536:
-                return JsonResponse({'error': '网段过大（最多 /16）'}, status=400)
+            if net.num_addresses > MAX_SCAN_ADDRESSES:
+                return JsonResponse({'error': '网段过大（最多 /20，{} 个地址）'.format(MAX_SCAN_ADDRESSES)}, status=400)
 
             hosts = [str(h) for h in net.hosts()] if net.num_addresses > 2 else [str(net.network_address)]
             scan_timeout = 0.5
@@ -500,6 +515,12 @@ class Plugin(PluginBase):
                 pwd = self.cluster_cfg()[1]   # 未填密码 = 沿用原密码
             if url and not url.startswith('http://') and not url.startswith('https://'):
                 url = 'http://' + url
+            if url:
+                parsed = urlparse(url)
+                # 只允许 http(s) 且带主机名，挡掉 file://、gopher:// 等 SSRF 载体；
+                # 不限制 IP 段，避免影响内网多网段部署
+                if parsed.scheme not in ('http', 'https') or not parsed.hostname:
+                    return JsonResponse({'error': '集群地址必须是 http(s)://主机[:端口] 形式'}, status=400)
             store = self.get_global_data_store()
             store.set_string('cluster_url', url)
             store.set_string('cluster_pass', pwd)
@@ -622,6 +643,7 @@ class Plugin(PluginBase):
         return [
             MountPoint('$', main),
             MountPoint('api/nodes$', api_nodes),
+            MountPoint('api/node/(?P<pk>\\d+)/console$', api_node_console),
             MountPoint('api/node/(?P<pk>\\d+)/tasks$', api_node_tasks),
             MountPoint('api/node/(?P<pk>\\d+)/task/(?P<uuid>[0-9a-zA-Z-]{36})/remove$', api_node_task_remove),
             MountPoint('api/node/(?P<pk>\\d+)/cleanup$', api_node_cleanup),
