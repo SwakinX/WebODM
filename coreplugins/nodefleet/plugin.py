@@ -151,7 +151,11 @@ class Plugin(PluginBase):
             manage = can_manage(request.user)
             nodes = list(get_user_nodes(request.user))
             if probe and pk_only:
-                nodes = [n for n in nodes if n.pk == int(pk_only)]   # 单节点检测
+                try:
+                    pk = int(pk_only)
+                except (TypeError, ValueError):
+                    return JsonResponse({'error': '节点 ID 不合法'}, status=400)
+                nodes = [n for n in nodes if n.pk == pk]   # 单节点检测
 
             def base_row(node):
                 # 绑定在本节点上的未终态任务数（删除节点确认框用）

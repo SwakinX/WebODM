@@ -11,7 +11,11 @@
         </div>
         <div class="nf-header-actions">
             <span class="nf-probe" id="probeHint" style="display:none;"><i class="fa fa-circle-notch fa-spin"></i> 可用性检测中…</span>
+            <span id="clusterInline"></span>
             <span class="nf-updated" id="lastUpdated"></span>
+            {% if can_manage %}
+            <button class="btn btn-primary btn-sm" id="addNodeBtn"><i class="fa fa-plus"></i> 添加节点</button>
+            {% endif %}
             <button class="btn btn-default btn-sm" id="refreshBtn"><i class="fa fa-sync"></i> 刷新</button>
         </div>
     </div>
@@ -20,39 +24,43 @@
 
     <div id="clusterPanel"></div>
 
-    {% if can_manage %}
-    <div class="nf-panel" id="scanPanel">
-        <div class="nf-panel-head">
-            <i class="fa fa-plus" style="color:#18bc9c;"></i> <b>添加节点</b>
-            <span class="nf-hint">扫描 / 手动登记 · 同一入口自动加入集群</span>
-            <span id="clusterInline" style="margin-left:12px;"></span>
-        </div>
-        <div class="nf-panel-body">
-            <div class="nf-inputrow">
-                <input type="text" id="scanCidr" class="nf-input" placeholder="网段或 IP，如 192.168.5.0/24">
-                <span class="nf-sep">端口</span>
-                <input type="number" id="scanPort" class="nf-input nf-input-sm" value="3001">
-                <button class="btn btn-primary btn-sm" id="scanBtn"><i class="fa fa-search"></i> 扫描</button>
-            </div>
-            <div id="scanStatus" class="nf-hint" style="margin-top:6px;"></div>
-            <div id="scanResults" style="margin-top:8px;"></div>
-            <div style="border-top: 1px dashed #e3e8ee; margin-top: 10px; padding-top: 10px;">
-                <div class="nf-hint" style="margin-bottom: 6px;">或手动添加（跳过扫描，直接登记）：</div>
-                <div class="nf-inputrow">
-                    <input type="text" id="mHost" class="nf-input" placeholder="IP 或主机名" style="width: 170px;">
-                    <span class="nf-sep">端口</span>
-                    <input type="number" id="mPort" class="nf-input nf-input-sm" value="3001">
-                    <input type="text" id="mToken" class="nf-input" placeholder="token(如有)" style="width: 130px;">
-                    <input type="text" id="mLabel" class="nf-input" placeholder="自定义名称(可选)" style="width: 150px;">
-                    <button class="btn btn-default btn-sm" id="mAddBtn"><i class="fa fa-plus"></i> 添加</button>
-                </div>
-            </div>
-        </div>
-    </div>
-    {% endif %}
+    <!-- 「添加节点」改为页头按钮 + 右侧抽屉（见下方 addDrawer），页面不再常驻该面板 -->
 
     <div id="nodesWrap"></div>
 </div>
+
+{% if can_manage %}
+<!-- 添加节点抽屉：页头按钮触发，右侧滑出 -->
+<div class="nf-backdrop" id="addBackdrop"></div>
+<div class="nf-drawer2" id="addDrawer">
+    <div class="nf-drawer2-head">
+        <b><i class="fa fa-plus"></i> 添加节点</b>
+        <button class="nf-close" id="addDrawerClose" title="关闭">×</button>
+    </div>
+    <div class="nf-drawer2-sub">扫描网段或手动登记 · 添加后自动加入 ClusterODX 集群</div>
+    <div class="nf-drawer2-body">
+        <div class="nf-inputrow">
+            <input type="text" id="scanCidr" class="nf-input" placeholder="网段或 IP，如 192.168.5.0/24">
+            <span class="nf-sep">端口</span>
+            <input type="number" id="scanPort" class="nf-input nf-input-sm" value="3001">
+            <button class="btn btn-primary btn-sm" id="scanBtn"><i class="fa fa-search"></i> 扫描</button>
+        </div>
+        <div id="scanStatus" class="nf-hint" style="margin-top:6px;"></div>
+        <div id="scanResults" style="margin-top:8px;"></div>
+        <div style="border-top: 1px dashed #e3e8ee; margin-top: 10px; padding-top: 10px;">
+            <div class="nf-hint" style="margin-bottom: 6px;">或手动添加（跳过扫描，直接登记）：</div>
+            <div class="nf-inputrow">
+                <input type="text" id="mHost" class="nf-input" placeholder="IP 或主机名" style="width: 170px;">
+                <span class="nf-sep">端口</span>
+                <input type="number" id="mPort" class="nf-input nf-input-sm" value="3001">
+                <input type="text" id="mToken" class="nf-input" placeholder="token(如有)" style="width: 130px;">
+                <input type="text" id="mLabel" class="nf-input" placeholder="自定义名称(可选)" style="width: 150px;">
+                <button class="btn btn-default btn-sm" id="mAddBtn"><i class="fa fa-plus"></i> 添加</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
 
 <!-- 任务抽屉：右侧滑出 -->
 <div class="nf-backdrop" id="taskBackdrop"></div>
@@ -67,10 +75,10 @@
 </div>
 
 <style>
-    .nf-page { max-width: 1200px; }
-    .nf-page-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 14px; }
+    .nf-page { width: 100%; max-width: none; }
+    .nf-page-header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
     .nf-sub { color: #8a949e; font-size: 12px; margin-top: 2px; }
-    .nf-header-actions { display: flex; align-items: center; gap: 10px; }
+    .nf-header-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
     .nf-updated { color: #9aa4ae; font-size: 12px; }
     .nf-probe { color: #18bc9c; font-size: 12px; }
 
@@ -108,7 +116,7 @@
     .nf-card-title { font-size: 14px; font-weight: 600; color: #2c3e50; }
     .nf-card-meta { color: #8a949e; font-size: 12px; margin-bottom: 8px; }
     .nf-card-meta a { color: #18bc9c; }
-    .nf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 14px; font-size: 12px; color: #55606b; }
+    .nf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 14px; font-size: 12px; color: #55606b; }
     .nf-grid .k { color: #9aa4ae; display: block; margin-bottom: 1px; }
     .nf-card-actions { margin-top: 10px; display: flex; gap: 8px; }
     .nf-err { color: #d9534f; font-size: 12px; margin-top: 4px; }
@@ -269,7 +277,7 @@
                 '<button class="btn btn-warning btn-xs" onclick="NodeFleet.probeNode(' + n.id + ', this)"><i class="fa fa-sync"></i> 检测</button>' +
                 (CAN_MANAGE ? '<button class="btn btn-danger btn-xs" onclick="NodeFleet.delNode(' + n.id + ')"><i class="fa fa-trash"></i> 删除节点</button>' : '') +
                 '</div>';
-            return '<div class="col-md-6" style="padding: 0 6px;"><div class="nf-card ' + (n.online ? 'on' : 'off') + '" id="nf-node-' + n.id + '">' +
+            return '<div class="col-lg-4 col-md-6 col-sm-12" style="padding: 0 6px;"><div class="nf-card ' + (n.online ? 'on' : 'off') + '" id="nf-node-' + n.id + '">' +
                 title + meta + grid + err + ops + '</div></div>';
         }).join('') + '</div>';
     }
@@ -294,6 +302,28 @@
         } catch (e) { return null; }
     }
 
+    // 不带 probe 的 api/nodes 只返回 DB 字段，CPU/内存/并行数等都是 null。
+    // 直接用它覆盖 state.nodes 会把缓存里的详情冲掉，表现为「刷新后节点信息消失」，
+    // 30 秒轮询也会重复触发。这里按 id 把缓存详情补回，等 probe 返回再覆盖为实时值。
+    var DETAIL_KEYS = ['cpuCores', 'totalMemory', 'availableMemory',
+                       'maxParallelTasks', 'maxImages', 'engine', 'engineVersion',
+                       'queueCount'];
+    function mergeCachedDetails(rows) {
+        var cache = loadCache();
+        if (!cache || !Array.isArray(cache.nodes)) return rows;
+        var byId = {};
+        cache.nodes.forEach(function (n) { if (n && n.id != null) byId[n.id] = n; });
+        return rows.map(function (n) {
+            var old = byId[n.id];
+            if (!old) return n;
+            DETAIL_KEYS.forEach(function (k) {
+                if (n[k] == null && old[k] != null) n[k] = old[k];
+            });
+            if (!n.consoleUrl && old.consoleUrl) n.consoleUrl = old.consoleUrl;
+            return n;
+        });
+    }
+
     /* ---------- 加载：秒开 + 探测 ---------- */
     function loadNodes(probe, pk) {
         var url = 'api/nodes' + (probe ? '?probe=1' + (pk ? '&pk=' + pk : '') : '');
@@ -314,13 +344,15 @@
                     if (c) { c.nodes = state.nodes; saveCache(c.nodes); }
                 } catch (e) { }
             } else {
-                state.nodes = j.nodes;
+                // 非探测响应补齐缓存详情，避免刷新 / 30 秒轮询把节点详情清空
+                state.nodes = probe ? j.nodes : mergeCachedDetails(j.nodes);
                 state.canManage = j.canManage;
                 if (probe) saveCache(j.nodes);   // 只缓存探测到的完整数据
             }
             state.probing = (probe && !pk) ? false : state.probing;
             if (!probe) document.getElementById('probeHint').style.display = 'none';
-            renderAll();
+            // 编辑节点名时不要重建卡片，否则输入框和正在输入的内容会被轮询冲掉
+            if (state.editLabel == null) renderAll();
             if (state.openNode != null) refreshDrawer(true);
         }).catch(function (e) {
             state.probing = false;
@@ -419,7 +451,9 @@
         if (state.openNode !== nodeId) return;
         var node = nodeById(nodeId);
         document.getElementById('drawerTitle').textContent = '任务管理 · ' + (node ? node.label : nodeId);
-        document.getElementById('drawerMeta').textContent = node ? (node.hostname + ':' + node.port + ' · 共 ' + data.total + ' 个任务，按创建时间倒序') : '';
+        var shownNote = (data.shown != null && data.total > data.shown)
+            ? '，仅显示最近 ' + data.shown + ' 个' : '';
+        document.getElementById('drawerMeta').textContent = node ? (node.hostname + ':' + node.port + ' · 共 ' + data.total + ' 个任务' + shownNote + '，按创建时间倒序') : '';
         var termCount = data.tasks.filter(function (k) { return k.ok && [30, 40, 50].indexOf(k.statusCode) >= 0; }).length;
         document.getElementById('drawerTools').innerHTML = (CAN_MANAGE && termCount)
             ? '<button class="btn btn-warning btn-xs" onclick="NodeFleet.cleanup(' + nodeId + ')"><i class="fa fa-trash"></i> 清理全部终态任务（' + termCount + '）——失败/完成/已取消，排队运行中不受影响</button>'
@@ -427,7 +461,7 @@
         var rows = data.tasks.map(function (k) {
             if (!k.ok) return '<tr><td colspan="7" class="nf-err">读取失败：' + esc(k.error) + '</td></tr>';
             var st = STATUS[k.statusCode] || ['未知', 'nf-canceled'];
-            var del = CAN_MANAGE ? '<button class="btn btn-danger btn-xs" onclick="NodeFleet.delTask(' + nodeId + ',\'' + k.uuid + '\')">删除</button>' : '';
+            var del = CAN_MANAGE ? '<button class="btn btn-danger btn-xs" onclick="NodeFleet.delTask(' + nodeId + ',' + esc(JSON.stringify(String(k.uuid))) + ')">删除</button>' : '';
             var prog = k.progress != null ? '<div class="nf-progress"><div style="width:' + Math.min(100, Math.round(k.progress)) + '%"></div></div>' + Math.round(k.progress) + '%' : '-';
             return '<tr>' +
                 '<td><b>' + esc(k.name) + '</b><div class="nf-uuid">' + esc(k.uuid.substring(0, 8)) + '</div>' + (k.errorMessage ? '<div class="nf-err">' + esc(k.errorMessage) + '</div>' : '') + '</td>' +
@@ -449,6 +483,7 @@
             .catch(function (e) { document.getElementById('drawerBody').innerHTML = '<div class="nf-err" style="padding:12px;">读取失败：' + esc(e.message) + '</div>'; });
     }
     function openDrawer(nodeId) {
+        closeAdd();                 // 任务抽屉与添加节点抽屉互斥
         state.openNode = nodeId;
         var node = nodeById(nodeId);
         document.getElementById('drawerTitle').textContent = '任务管理 · ' + (node ? node.label : nodeId);
@@ -463,6 +498,21 @@
         state.openNode = null;
         document.getElementById('taskDrawer').classList.remove('open');
         document.getElementById('taskBackdrop').classList.remove('open');
+    }
+
+    /* ---------- 添加节点抽屉 ---------- */
+    function openAdd() {
+        closeDrawer();              // 两个抽屉不同时打开
+        document.getElementById('addDrawer').classList.add('open');
+        document.getElementById('addBackdrop').classList.add('open');
+        var cidr = document.getElementById('scanCidr');
+        if (cidr) cidr.focus();
+    }
+    function closeAdd() {
+        var d = document.getElementById('addDrawer');
+        var b = document.getElementById('addBackdrop');
+        if (d) d.classList.remove('open');   // 非管理员页面上不存在该抽屉
+        if (b) b.classList.remove('open');
     }
 
     /* ---------- 扫描 ---------- */
@@ -485,6 +535,8 @@
 
     /* ---------- 对外动作 ---------- */
     window.NodeFleet = {
+        openAdd: function () { openAdd(); },
+        closeAdd: function () { closeAdd(); },
         toggleCluster: function (ev) { toggleCluster(ev); },
         toggleTasks: function (nodeId) { openDrawer(nodeId); },
         delTask: function (nodeId, uuid) {
@@ -668,12 +720,19 @@
     if (scanBtn) scanBtn.addEventListener('click', NodeFleet.scan);
     var mAddBtn = document.getElementById('mAddBtn');
     if (mAddBtn) mAddBtn.addEventListener('click', NodeFleet.addManual);
-    var sfParentBtn = document.getElementById('sfParent');
-    if (sfParentBtn) sfParentBtn.addEventListener('click', NodeFleet.sfParent);
-    var sfImportBtn = document.getElementById('sfImport');
-    if (sfImportBtn) sfImportBtn.addEventListener('click', NodeFleet.sfImport);
+    // 早期服务器文件选择器留下的 sfParent / sfImport 绑定已移除：
+    // 元素与 NodeFleet 方法都不存在，该选择器现由 public/main.js 动态创建。
+    var addBtn = document.getElementById('addNodeBtn');
+    if (addBtn) addBtn.addEventListener('click', openAdd);
+    var addClose = document.getElementById('addDrawerClose');
+    if (addClose) addClose.addEventListener('click', closeAdd);
+    var addBackdrop = document.getElementById('addBackdrop');
+    if (addBackdrop) addBackdrop.addEventListener('click', closeAdd);
     document.getElementById('drawerClose').addEventListener('click', closeDrawer);
     document.getElementById('taskBackdrop').addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { closeAdd(); closeDrawer(); }
+    });
 
     // 1) 先渲染 localStorage 节点缓存（秒开，无需等网络）
     var cache = loadCache();
