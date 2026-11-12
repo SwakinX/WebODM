@@ -183,27 +183,54 @@ def sync_cluster_locks():
 IMPORT_ALLOWED_EXT = ('.zip', '.jpg', '.jpeg', '.png', '.tif', '.tiff', '.txt')
 
 
-def serverfiles_root(plugin):
-    """导入根目录：默认 <MEDIA_ROOT>/imports（即包内 data\\media\\imports），可经 GlobalDataStore 覆盖。"""
-    store = plugin.get_global_data_store()
-    root = (store.get_string('import_root') or '').strip() or os.path.join(settings.MEDIA_ROOT, 'imports')
-    root = os.path.abspath(root)
-    # 首次使用时自动建立，避免选择器一打开就报「目录不存在」
+def serverfiles_allowed_roots(plugin):
+    """
+    可选根目录白名单：GlobalDataStore 的 'import_allowed_roots'，逗号分隔。
+    留空 = 不限制（可浏览整个服务器，仅超级管理员可用）。
+    """
     try:
-        os.makedirs(root, exist_ok=True)
-    except OSError as e:
-        logger.warning('无法创建服务器导入目录 %s：%s', root, e)
-    return root
+        raw = (plugin.get_global_data_store().get_string('import_allowed_roots') or '').strip()
+    except Exception:
+        return []
+    return [os.path.abspath(p.strip()) for p in raw.split(',') if p.strip()]
 
 
-def safe_relpath(root, rel):
-    """把相对路径安全解析到 root 之下，防目录穿越。越界返回 None。"""
-    if rel is None:
+def list_browse_roots():
+    """根视图：Windows 列可用盘符，其它平台列 '/'。"""
+    if os.name == 'nt':
+        import string
+        roots = []
+        for letter in string.ascii_uppercase:
+            p = letter + ':\\'
+            if os.path.isdir(p):
+                roots.append(p)
+        return roots
+    return ['/']
+
+
+def normalize_browse_path(path, allowed_roots=None):
+    """把前端传来的路径规范化为绝对路径；空路径返回 None（表示列根视图）。"""
+    if path is None:
         return None
-    p = os.path.abspath(os.path.join(root, rel))
-    if p != os.path.abspath(root) and not p.startswith(os.path.abspath(root) + os.sep):
+    path = str(path).strip()
+    if not path:
         return None
+    p = os.path.abspath(path)
+    if allowed_roots:
+        allowed = False
+        for root in allowed_roots:
+            # 盘符根 'D:\' 去掉分隔符后再补，避免拼成 'D:\\'
+            base = os.path.abspath(root).rstrip(os.sep) or os.sep
+            if p == base or p.startswith(base + os.sep):
+                allowed = True
+                break
+        if not allowed:
+            return None
     return p
+
+
+def is_importable(filename):
+    return os.path.splitext(filename)[1].lower() in IMPORT_ALLOWED_EXT
 
 
 class Plugin(PluginBase):
@@ -672,51 +699,95 @@ class Plugin(PluginBase):
 
         @login_required
         def api_serverfiles(request):
-            """列出导入根目录下的子目录与文件（仅限管理员）。?path= 相对路径用于下钻。"""
+            """服务器文件浏览器：列任意目录（仅管理员）。?path= 绝对路径；空则列盘符/根。"""
             if not can_manage(request.user):
                 return JsonResponse({'error': '仅管理员可浏览服务器文件'}, status=403)
             plugin = get_plugin_by_name('nodefleet')
-            root = serverfiles_root(plugin)
-            rel = request.GET.get('path', '')
-            target = safe_relpath(root, rel)
+            allowed = serverfiles_allowed_roots(plugin)
+            target = normalize_browse_path(request.GET.get('path', ''), allowed)
             if target is None:
-                return JsonResponse({'error': '路径越界'}, status=400)
+                roots = allowed if allowed else list_browse_roots()
+                return JsonResponse({
+                    'path': '', 'parent': '', 'root_view': True,
+                    'dirs': [{'name': r, 'path': r} for r in roots], 'files': []})
             if not os.path.isdir(target):
-                return JsonResponse({'error': '目录不存在'}, status=404)
+                return JsonResponse({'error': '目录不存在或不可访问'}, status=404)
             dirs, files = [], []
             try:
                 for name in sorted(os.listdir(target)):
                     fp = os.path.join(target, name)
                     if os.path.isdir(fp):
-                        dirs.append(name)
+                        dirs.append({'name': name, 'path': fp})
                     else:
-                        st = os.stat(fp)
+                        try:
+                            st = os.stat(fp)
+                        except OSError:
+                            continue
                         files.append({'name': name, 'size': st.st_size,
+                                      'allowed': is_importable(name),
                                       'mtime': int(st.st_mtime * 1000)})
             except OSError as e:
                 return JsonResponse({'error': str(e)}, status=500)
-            cur = rel.replace('\\', '/').strip('/')
-            return JsonResponse({'path': cur, 'dirs': dirs, 'files': files, 'root': root})
+            parent = os.path.dirname(target.rstrip(os.sep)) or ''
+            if parent == target:
+                parent = ''
+            return JsonResponse({'path': target, 'parent': parent,
+                                 'root_view': False, 'dirs': dirs, 'files': files})
 
         @login_required
         @require_POST
         def api_serverfiles_import(request):
-            """把服务器上的文件直接导入为某个项目的任务（文件服务器侧复制，无需上传）。仅管理员。"""
+            """把勾选的文件/文件夹导入为任务（服务器侧复制，无需上传）。仅管理员。"""
             if not can_manage(request.user):
                 return JsonResponse({'error': '仅管理员可导入'}, status=403)
             from app.models import Project, Task
             plugin = get_plugin_by_name('nodefleet')
-            root = serverfiles_root(plugin)
-            rel = request.POST.get('dir', '')
-            d = safe_relpath(root, rel)
+            allowed = serverfiles_allowed_roots(plugin)
+            d = normalize_browse_path(request.POST.get('dir', ''), allowed)
             if d is None or not os.path.isdir(d):
                 return JsonResponse({'error': '目录不合法或不存在'}, status=400)
-            files = [f for f in request.POST.getlist('files')]
-            files = [f for f in files if safe_relpath(root, os.path.join(rel, f))
-                     and os.path.isfile(os.path.join(d, f))]
-            files = [f for f in files if os.path.splitext(f)[1].lower() in IMPORT_ALLOWED_EXT]
-            if not files:
+
+            # 'file.jpg' = 单个文件；'dir:sub' = 该文件夹内的直接子文件（不递归）
+            MAX_IMPORT_FILES = 500
+            picked = []   # (源绝对路径, 目标文件名)
+            for item in request.POST.getlist('files'):
+                is_dir = item.startswith('dir:')
+                name = item[4:] if is_dir else item
+                # 只允许当前目录下的直接子项，杜绝路径注入
+                if not name or name in ('.', '..') or os.path.basename(name) != name:
+                    continue
+                src = os.path.join(d, name)
+                if is_dir:
+                    if not os.path.isdir(src):
+                        continue
+                    try:
+                        children = sorted(os.listdir(src))
+                    except OSError:
+                        continue
+                    for child in children:
+                        fp = os.path.join(src, child)
+                        if os.path.isfile(fp) and is_importable(child):
+                            picked.append((fp, child))
+                else:
+                    if os.path.isfile(src) and is_importable(name):
+                        picked.append((src, name))
+                if len(picked) >= MAX_IMPORT_FILES:
+                    break
+            if not picked:
                 return JsonResponse({'error': '没有可导入的文件（支持 zip/图片/txt）'}, status=400)
+            picked = picked[:MAX_IMPORT_FILES]
+
+            # 同名文件自动加序号，避免互相覆盖
+            used, unique = set(), []
+            for src, dst_name in picked:
+                candidate, i = dst_name, 1
+                while candidate in used:
+                    base, ext = os.path.splitext(dst_name)
+                    candidate = '{}_{}{}'.format(base, i, ext)
+                    i += 1
+                used.add(candidate)
+                unique.append((src, candidate))
+
             try:
                 pid = int(request.POST.get('project'))
             except (TypeError, ValueError):
@@ -724,18 +795,27 @@ class Plugin(PluginBase):
             project = get_objects_for_user(request.user, 'view_project', Project, accept_global_perms=False).filter(pk=pid).first()
             if project is None:
                 return JsonResponse({'error': '项目不存在或无权限'}, status=404)
-            name = (request.POST.get('name') or '').strip() or (files[0] if len(files) == 1 else '服务器导入 ×{}'.format(len(files)))
+            name = (request.POST.get('name') or '').strip() or (
+                unique[0][1] if len(unique) == 1 else '服务器导入 ×{}'.format(len(unique)))
             task = Task.objects.create(project=project, name=name, auto_processing_node=True, partial=True)
             dst_dir = task.task_path()
             os.makedirs(dst_dir, exist_ok=True)
-            for f in files:
-                shutil.copy2(os.path.join(d, f), os.path.join(dst_dir, f))
+            copied = 0
+            for src, dst_name in unique:
+                try:
+                    shutil.copy2(src, os.path.join(dst_dir, dst_name))
+                    copied += 1
+                except OSError as e:
+                    logger.warning('复制 %s 失败：%s', src, e)
+            if not copied:
+                task.delete()
+                return JsonResponse({'error': '文件复制失败'}, status=500)
             task.partial = False
             task.images_count = len(task.scan_images())
             task.update_size()
             task.save()
             return JsonResponse({'success': True, 'task_id': str(task.id), 'project': project.pk,
-                                 'images_count': task.images_count})
+                                 'images_count': task.images_count, 'files': copied})
 
         @login_required
         @require_POST
