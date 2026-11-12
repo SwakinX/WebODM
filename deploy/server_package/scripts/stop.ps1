@@ -47,6 +47,10 @@ $procs = Get-Process python, redis-server, postgres -ErrorAction SilentlyContinu
         ($_.ProcessName -in @("python", "redis-server"))
     }
 if ($procs) {
+    # 只在这里访问一次 .Path 判断归属；后续全部按已知 PID 操作。
+    # 不对「正在退出 / 无权限 / 子进程」反复查询可执行文件路径，
+    # 避免 Get-Process.Path 在这类进程上阻塞（212 上停服卡住的嫌疑点）。
+    $ids = @()
     foreach ($p in $procs) {
         # Get-Process 的 PID 属性是 Id（ProcessId 属于 CIM/Win32_Process）。
         # 这里不再调 taskkill：PS5.1 下原生命令输出走「2>&1 | 管道」时，
@@ -59,19 +63,18 @@ if ($procs) {
             Write-Host ("[stop] 跳过 {0}：取不到 PID" -f $p.ProcessName) -ForegroundColor Yellow
             continue
         }
+        $ids += $procId
         Write-Host ("[stop] 终止 {0} PID={1}..." -f $p.ProcessName, $procId)
         Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
     }
-    # 多轮兜底：逐个终止后可能有子进程或退出延迟，重新扫描确认全部清掉
+    # 多轮兜底：只按已知 PID 查存活，不再重新枚举进程 / 访问 .Path
+    Start-Sleep -Milliseconds 500
     for ($round = 1; $round -le 3; $round++) {
-        Start-Sleep -Milliseconds 600
-        $left = @(Get-Process python, redis-server -ErrorAction SilentlyContinue | Where-Object {
-            ($_.Path) -and
-            ($_.Path.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase))
-        })
+        $left = @(Get-Process -Id $ids -ErrorAction SilentlyContinue)
         if ($left.Count -eq 0) { break }
         Write-Host ("[stop] 第 {0} 轮清理：仍有 {1} 个进程..." -f $round, $left.Count) -ForegroundColor Yellow
         foreach ($p in $left) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Milliseconds 500
     }
 } else {
     Write-Host "[stop] 本包无运行中的 WebODM/Redis 进程。"
