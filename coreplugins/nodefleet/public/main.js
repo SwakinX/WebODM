@@ -105,13 +105,14 @@
             '<input id="nf-sf-goto" class="form-control input-sm" style="flex:1;min-width:200px;" placeholder="输入服务器绝对路径后回车跳转">' +
             '<button class="btn btn-default btn-xs" data-nf-goto><i class="fa fa-arrow-right"></i> 跳转</button></div>' +
             '<div id="nf-sf-path" style="padding:4px 16px;color:#2c3e50;font-size:12px;word-break:break-all;border-bottom:1px solid #eef1f4;"></div>' +
+            '<div style="padding:4px 16px;color:#8a949e;font-size:11px;border-bottom:1px solid #eef1f4;">仅导入文件，不会自动开始处理；导入后请在任务列表设置节点与参数，再点 Start Processing。</div>' +
             '<div id="nf-sf-list" style="flex:1;overflow-y:auto;padding:6px 16px;">加载中…</div>' +
             '<div style="padding:10px 16px;border-top:1px solid #eef1f4;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
             '<span style="color:#8a949e;font-size:12px;">任务名称(可选)</span>' +
             '<input id="nf-sf-name" class="form-control input-sm" style="width:220px;" placeholder="默认取文件名">' +
             '<span style="flex:1;"></span>' +
-            '<span class="nf-hint" style="font-size:11px;">文件夹仅导入其直接子文件</span> ' +
-            '<button class="btn btn-primary btn-sm" data-nf-import><i class="fa fa-upload"></i> 导入并开始处理</button></div>' +
+            '<span class="nf-hint" style="font-size:11px;">文件夹递归收集数据文件</span> ' +
+            '<button class="btn btn-primary btn-sm" data-nf-import><i class="fa fa-upload"></i> 导入文件</button></div>' +
             '</div>';
         document.body.appendChild(wrap);
 

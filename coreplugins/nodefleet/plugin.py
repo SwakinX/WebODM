@@ -752,9 +752,27 @@ class Plugin(PluginBase):
             if d is None or not os.path.isdir(d):
                 return JsonResponse({'error': '目录不合法或不存在'}, status=400)
 
-            # 'file.jpg' = 单个文件；'dir:sub' = 该文件夹内的直接子文件（不递归）
+            # 'file.jpg' = 单个文件；'dir:sub' = 递归收集该文件夹内的数据文件
             MAX_IMPORT_FILES = 500
+            MAX_DEPTH = 6
             picked = []   # (源绝对路径, 目标文件名)
+
+            def collect_dir(base, depth):
+                if depth > MAX_DEPTH:
+                    return
+                try:
+                    names = sorted(os.listdir(base))
+                except OSError:
+                    return
+                for child in names:
+                    if len(picked) >= MAX_IMPORT_FILES:
+                        return
+                    fp = os.path.join(base, child)
+                    if os.path.isdir(fp):
+                        collect_dir(fp, depth + 1)
+                    elif os.path.isfile(fp) and is_importable(child):
+                        picked.append((fp, child))
+
             for item in request.POST.getlist('files'):
                 is_dir = item.startswith('dir:')
                 name = item[4:] if is_dir else item
@@ -763,16 +781,8 @@ class Plugin(PluginBase):
                     continue
                 src = os.path.join(d, name)
                 if is_dir:
-                    if not os.path.isdir(src):
-                        continue
-                    try:
-                        children = sorted(os.listdir(src))
-                    except OSError:
-                        continue
-                    for child in children:
-                        fp = os.path.join(src, child)
-                        if os.path.isfile(fp) and is_importable(child):
-                            picked.append((fp, child))
+                    if os.path.isdir(src):
+                        collect_dir(src, 1)
                 else:
                     if os.path.isfile(src) and is_importable(name):
                         picked.append((src, name))
@@ -815,12 +825,16 @@ class Plugin(PluginBase):
             if not copied:
                 task.delete()
                 return JsonResponse({'error': '文件复制失败'}, status=500)
-            task.partial = False
+            # 保持 partial=True，与正常「从本机上传」一致：任务停在
+            # 「Set a processing node / Waiting to start processing」，
+            # 用户在任务列表里调整节点与参数后点 Start Processing（commit）才真正开始。
+            # worker.get_pending_tasks() 只挑 partial=False 的任务，所以这里不会自动派发。
             task.images_count = len(task.scan_images())
             task.update_size()
             task.save()
             return JsonResponse({'success': True, 'task_id': str(task.id), 'project': project.pk,
-                                 'images_count': task.images_count, 'files': copied})
+                                 'images_count': task.images_count, 'files': copied,
+                                 'partial': True})
 
         @login_required
         @require_POST
