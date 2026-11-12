@@ -84,6 +84,16 @@
     .nf-panel { background: #fff; border: 1px solid #e5e8ec; border-radius: 6px; margin-bottom: 16px; }
     .nf-panel-head { padding: 10px 14px; border-bottom: 1px solid #eef1f4; font-size: 13px; color: #2c3e50; }
     .nf-panel-body { padding: 12px 14px; }
+
+    /* ClusterODX 集群面板：可折叠，默认折叠 */
+    .nf-panel-head.nf-collapsible { cursor: pointer; -webkit-user-select: none; user-select: none; padding-left: 8px; }
+    .nf-panel-head.nf-collapsible:hover { background: #f7f9fb; }
+    .nf-panel-head.nf-is-collapsed { border-bottom: none; }
+    .nf-collapse-btn { background: none; border: none; color: #8a949e; cursor: pointer; padding: 0 8px 0 0; font-size: 12px; line-height: 1; }
+    .nf-collapse-btn:hover { color: #2c3e50; }
+    .nf-chevron { display: inline-block; transition: transform .18s ease; }
+    .nf-chevron.open { transform: rotate(90deg); }
+    .nf-panel-body.nf-collapsed { display: none; }
     .nf-hint { color: #9aa4ae; font-size: 12px; }
     .nf-inputrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .nf-input { border: 1px solid #ccd4db; border-radius: 4px; padding: 5px 8px; font-size: 13px; width: 240px; }
@@ -149,7 +159,7 @@
 (function () {
     var CAN_MANAGE = {{ can_manage|yesno:'true,false' }};
     var STATUS = { 10: ['排队', 'nf-queued'], 20: ['运行中', 'nf-running'], 30: ['失败', 'nf-failed'], 40: ['完成', 'nf-done'], 50: ['已取消', 'nf-canceled'] };
-    var state = { nodes: [], canManage: CAN_MANAGE, openNode: null, probing: false, editLabel: null, lastScan: null, cluster: null, showCfg: false };
+    var state = { nodes: [], canManage: CAN_MANAGE, openNode: null, probing: false, editLabel: null, lastScan: null, cluster: null, showCfg: false, clusterCollapsed: true };
     var csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
     /* ---------- 工具 ---------- */
@@ -344,6 +354,13 @@
             '<input type="password" id="clusterPass" class="nf-input" placeholder="admin 密码(未设则留空)" style="width:170px;">' +
             '<button class="btn btn-primary btn-sm" id="clusterSaveBtn"><i class="fa fa-check"></i> 保存并测试</button></div>';
     }
+    function toggleCluster(ev) {
+        // 折叠按钮位于可点击的面板头内，阻止冒泡，避免一次点击切换两次
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        state.clusterCollapsed = !state.clusterCollapsed;
+        renderCluster();
+    }
+
     function renderCluster() {
         var el = document.getElementById('clusterPanel');
         if (!el) return;
@@ -354,7 +371,7 @@
             head = chip('未配置', 'nf-canceled') + ' <b>ClusterODX 集群</b><span class="nf-hint" style="margin-left:8px;">配置后，新添加的节点自动注册进集群（负载均衡 + split-merge 大任务切分）</span>';
             if (CAN_MANAGE) body = settingsForm(c.url);
         } else if (c.reachable) {
-            head = chip('已连接', 'nf-online') + ' <b>ClusterODX 集群</b><span class="nf-hint" style="margin-left:8px;">' + esc(c.url) + (c.info && c.info.version ? ' · v' + esc(c.info.version) : '') + '</span>';
+            head = chip('已连接', 'nf-online') + ' <b>ClusterODX 集群</b><span class="nf-hint" style="margin-left:8px;">' + esc(c.url) + (c.info && c.info.version ? ' · v' + esc(c.info.version) : '') + ' · ' + (c.nodes || []).length + ' 个成员</span>';
             var rows = (c.nodes || []).map(function (n) {
                 return '<tr><td>' + esc(n.name) + '</td><td>' + chip(n.online ? '在线' : '离线', n.online ? 'nf-online' : 'nf-offline') + '</td><td>' +
                     n.queue + ' / ' + (n.maxParallel != null ? n.maxParallel : '-') + '</td><td>' + esc(n.version || '-') + '</td><td>' +
@@ -375,15 +392,25 @@
             body = '<div class="nf-err">' + esc(c.error) + '</div>';
             if (CAN_MANAGE) body += '<div style="margin-top:8px;">' + settingsForm(c.url) + '</div>';
         }
-        el.innerHTML = '<div class="nf-panel"><div class="nf-panel-head">' + head + '</div><div class="nf-panel-body">' + body + '</div></div>';
+        // 默认折叠：头部始终可见（含状态与成员数摘要），点击头部或箭头展开/收起详情
+        var collapsed = state.clusterCollapsed;
+        var toggleBtn = '<button type="button" class="nf-collapse-btn" title="' +
+            (collapsed ? '展开集群详情' : '收起集群详情') +
+            '" aria-expanded="' + (collapsed ? 'false' : 'true') +
+            '" onclick="NodeFleet.toggleCluster(event)">' +
+            '<i class="fa fa-chevron-right nf-chevron' + (collapsed ? '' : ' open') + '"></i></button>';
+        el.innerHTML = '<div class="nf-panel">' +
+            '<div class="nf-panel-head nf-collapsible' + (collapsed ? ' nf-is-collapsed' : '') +
+            '" onclick="NodeFleet.toggleCluster()">' + toggleBtn + head + '</div>' +
+            '<div class="nf-panel-body' + (collapsed ? ' nf-collapsed' : '') + '">' + body + '</div></div>';
         var saveBtn = document.getElementById('clusterSaveBtn');
         if (saveBtn) saveBtn.addEventListener('click', NodeFleet.clusterSave);
         // 添加面板头部的集群状态行（同一入口）
         var inline = document.getElementById('clusterInline');
         if (inline) {
-            if (!c.configured) inline.innerHTML = chip('集群未配置', 'nf-queued') + (CAN_MANAGE ? ' <a href="javascript:void(0)" class="nf-hint" onclick="NodeFleet.clusterToggleCfg()">去配置 ↓</a>' : '');
+            if (!c.configured) inline.innerHTML = chip('集群未配置', 'nf-queued') + (CAN_MANAGE ? ' <a href="javascript:void(0)" class="nf-hint" onclick="NodeFleet.clusterToggleCfg()">去配置</a>' : '');
             else if (c.reachable) inline.innerHTML = chip('集群已连接 · ' + (c.nodes || []).length + ' 个成员', 'nf-online');
-            else inline.innerHTML = chip('集群不可达', 'nf-failed') + (CAN_MANAGE ? ' <a href="javascript:void(0)" class="nf-hint" onclick="NodeFleet.clusterToggleCfg()">去配置 ↓</a>' : '');
+            else inline.innerHTML = chip('集群不可达', 'nf-failed') + (CAN_MANAGE ? ' <a href="javascript:void(0)" class="nf-hint" onclick="NodeFleet.clusterToggleCfg()">去配置</a>' : '');
         }
     }
 
@@ -458,6 +485,7 @@
 
     /* ---------- 对外动作 ---------- */
     window.NodeFleet = {
+        toggleCluster: function (ev) { toggleCluster(ev); },
         toggleTasks: function (nodeId) { openDrawer(nodeId); },
         delTask: function (nodeId, uuid) {
             if (!confirm('确认删除该任务及其全部文件？此操作不可恢复。')) return;
@@ -628,6 +656,8 @@
         },
         clusterToggleCfg: function () {
             state.showCfg = !state.showCfg;
+            // 配置表单在集群面板体内，展开面板后才能看到
+            if (state.showCfg) state.clusterCollapsed = false;
             renderCluster();
         },
     };
