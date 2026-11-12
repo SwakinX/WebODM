@@ -122,7 +122,7 @@
                     ' <span style="color:#9aa4ae;font-size:11px;">' + size + '</span></label>';
             }).join('');
             list.innerHTML = dirs + files +
-                (!dirs && !files ? '<div style="color:#9aa4ae;padding:20px;text-align:center;">目录为空。把数据文件放到服务器的 imports 目录即可在这里选择。</div>' : '');
+                (!dirs && !files ? '<div style="color:#9aa4ae;padding:20px;text-align:center;">目录为空。把数据文件放到服务器的导入目录即可在这里选择：<br><code style="color:#2c3e50;user-select:all;">' + escHtml(j.root || '') + '</code></div>' : '');
             list.querySelectorAll('[data-nf-dir]').forEach(function (a) {
                 a.addEventListener('click', function () { browse(joinPath(sf.path, a.getAttribute('data-nf-dir'))); });
             });

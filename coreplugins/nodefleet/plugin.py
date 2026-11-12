@@ -187,7 +187,13 @@ def serverfiles_root(plugin):
     """导入根目录：默认 <MEDIA_ROOT>/imports（即包内 data\\media\\imports），可经 GlobalDataStore 覆盖。"""
     store = plugin.get_global_data_store()
     root = (store.get_string('import_root') or '').strip() or os.path.join(settings.MEDIA_ROOT, 'imports')
-    return os.path.abspath(root)
+    root = os.path.abspath(root)
+    # 首次使用时自动建立，避免选择器一打开就报「目录不存在」
+    try:
+        os.makedirs(root, exist_ok=True)
+    except OSError as e:
+        logger.warning('无法创建服务器导入目录 %s：%s', root, e)
+    return root
 
 
 def safe_relpath(root, rel):
