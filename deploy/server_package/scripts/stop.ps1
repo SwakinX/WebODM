@@ -81,7 +81,22 @@ $pgCtl = Join-Path $pgDir "bin\pg_ctl.exe"
 $dataDir = Join-Path $pgDir "data"
 if ((Test-Path -LiteralPath $pgCtl) -and (Test-Path -LiteralPath (Join-Path $dataDir "PG_VERSION"))) {
     Write-Host "[stop] 停止 PostgreSQL..."
-    & $pgCtl -D $dataDir stop -m fast 2>$null | Out-Null
+    # PS5.1 坑：EAP=Stop 时原生命令往 stderr 写一行即被当作 NativeCommandError 抛出，
+    # 2>$null / Out-Null 都挡不住。PG 已停时 pg_ctl 会报
+    # "could not send stop signal (PID: x): No such process"，属于正常收尾，不该中断停服。
+    # 这里临时降级 EAP，把输出全部吞掉，只按退出码给一行提示。
+    $prevEAP = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        & $pgCtl -D $dataDir stop -m fast 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host ("[stop] PostgreSQL 未在运行或已停止（已忽略 pg_ctl 退出码 {0}）。" -f $LASTEXITCODE) -ForegroundColor Yellow
+        }
+    } catch {
+        Write-Host ("[stop] PostgreSQL 停止检查异常（已忽略）：{0}" -f $_.Exception.Message) -ForegroundColor Yellow
+    } finally {
+        $ErrorActionPreference = $prevEAP
+    }
 }
 
 # ---- 3. 清理 PID 文件 ----
