@@ -55,7 +55,18 @@ class ProcessingNode(models.Model):
 
         if not settings.NODE_OPTIMISTIC_MODE:
             nodes = nodes.filter(last_refreshed__gte=timezone.now() - timedelta(minutes=settings.NODE_OFFLINE_MINUTES))
-        
+
+        # 派发时段规则：只过滤「自动派发」的候选节点。
+        # 不改 is_online()、不动已绑定节点，排队中/运行中的任务不受影响，
+        # 完成后照常走完处理流程；手动指定节点不走这里，同样不受限。
+        try:
+            from app.dispatch_rules import get_blocked_node_ids
+            blocked = get_blocked_node_ids()
+            if blocked:
+                nodes = nodes.exclude(pk__in=list(blocked))
+        except Exception as e:
+            logger.warning("应用派发时段规则失败（按无禁用处理）：%s", e)
+
         return nodes.order_by('queue_count').first()
 
     def is_online(self):

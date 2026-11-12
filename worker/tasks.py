@@ -357,3 +357,21 @@ def check_quotas():
                         break
         else:
             p.clear_quota_deadline()
+
+
+@app.task(ignore_result=True)
+def apply_node_dispatch_rules():
+    """
+    把当前派发时段规则同步到 ClusterODX 的节点锁定状态。
+
+    WebODM 自己的派发过滤在 find_best_available_node 里实时完成，不依赖本任务；
+    未配置集群或插件缺失时直接返回。
+    """
+    try:
+        from coreplugins.nodefleet.plugin import sync_cluster_locks
+    except ImportError:
+        return
+    try:
+        sync_cluster_locks()
+    except Exception as e:
+        logger.warning("同步派发规则到 ClusterODX 失败：%s", e)

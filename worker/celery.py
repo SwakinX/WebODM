@@ -12,6 +12,14 @@ app.conf.result_backend_transport_options = {
 }
 
 app.conf.beat_schedule = {
+    'apply-node-dispatch-rules': {
+        'task': 'worker.tasks.apply_node_dispatch_rules',
+        'schedule': 30,
+        'options': {
+            'expires': 20,
+            'retry': False
+        }
+    },
     'update-nodes-info': {
         'task': 'worker.tasks.update_nodes_info',
         'schedule': 30,

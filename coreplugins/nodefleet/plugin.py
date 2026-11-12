@@ -1,5 +1,7 @@
+import datetime
 import ipaddress
 import json
+import logging
 import os
 import re
 import shutil
@@ -18,6 +20,8 @@ from guardian.shortcuts import assign_perm, get_objects_for_user
 from app.plugins import PluginBase, Menu, MountPoint
 from app.plugins.functions import get_plugin_by_name
 from nodeodm.models import ProcessingNode
+
+logger = logging.getLogger('app.logger')
 
 UUID_RE = re.compile(r'^[0-9a-fA-F-]{36}$')
 
@@ -93,6 +97,64 @@ def cluster_request(url, password, path, method='GET', body=None):
         return (r.status_code == 200, data)
     except Exception as e:
         return (False, str(e))
+
+
+def sync_cluster_locks():
+    """
+    把当前派发时段规则同步到 ClusterODX 的节点锁定状态。
+
+    - 未配置集群：直接返回，WebODM 侧的派发过滤仍照常生效。
+    - 只接管「规则托管的节点」：记录上次由规则锁定的 name 集合，
+      避免解锁管理员在 ClusterODX 里手工锁定的节点。
+    - 幂等：每次全量算出期望集合，只对状态不一致的节点发请求。
+    """
+    from app.dispatch_rules import get_store, LOCKED_KEY, get_blocked_node_keys
+
+    store = get_store()
+    cluster_url = (store.get_string('cluster_url') or '').strip().rstrip('/')
+    cluster_pwd = store.get_string('cluster_pass') or ''
+    if not cluster_url:
+        return {'configured': False, 'applied': False}
+
+    blocked = set(get_blocked_node_keys())
+    try:
+        prev_locked = set(json.loads(store.get_string(LOCKED_KEY, '[]') or '[]'))
+    except (ValueError, TypeError):
+        prev_locked = set()
+
+    ok, nodes = cluster_request(cluster_url, cluster_pwd, '/r/node/list')
+    if not ok or not isinstance(nodes, list):
+        return {'configured': True, 'applied': False, 'error': str(nodes)}
+
+    name_to_number, current_locked = {}, set()
+    for idx, node in enumerate(nodes, 1):
+        if not isinstance(node, dict):
+            continue
+        name = (node.get('name') or '').strip()
+        if name:
+            name_to_number[name] = idx
+        if node.get('isLocked'):
+            current_locked.add(name)
+
+    known = set(name_to_number)
+    to_lock = (blocked - current_locked) & known
+    to_unlock = (prev_locked - blocked) & current_locked & known
+
+    applied = []
+    for action, names in (('lock', to_lock), ('unlock', to_unlock)):
+        for name in sorted(names):
+            okc, _ = cluster_request(cluster_url, cluster_pwd,
+                                     '/r/node/' + action,
+                                     method='POST', body={'number': name_to_number[name]})
+            if okc:
+                applied.append((action, name))
+
+    locked_names = ((prev_locked & blocked) | {n for a, n in applied if a == 'lock'})
+    locked_names -= {n for a, n in applied if a == 'unlock'}
+    store.set_string(LOCKED_KEY, json.dumps(sorted(locked_names)))
+    return {'configured': True, 'applied': True,
+            'blocked': sorted(blocked), 'locked': sorted(locked_names),
+            'actions': applied}
 
 
 # 服务器文件导入：允许的任务文件扩展名
@@ -640,6 +702,51 @@ class Plugin(PluginBase):
             return JsonResponse({'success': True, 'task_id': str(task.id), 'project': project.pk,
                                  'images_count': task.images_count})
 
+        @login_required
+        def api_dispatch_rules(request):
+            """派发时段规则：规则列表、可选节点、当前生效状态。"""
+            from app.dispatch_rules import load_rules, get_blocked_node_ids, is_rule_active
+            now = datetime.datetime.now()
+            rules = load_rules()
+            nodes = [{'id': n.id,
+                      'label': n.label or '{}:{}'.format(n.hostname, n.port),
+                      'host': '{}:{}'.format(n.hostname, n.port)}
+                     for n in get_user_nodes(request.user)]
+            return JsonResponse({
+                'rules': rules,
+                'nodes': sorted(nodes, key=lambda d: d['label']),
+                'now': now.strftime('%H:%M'),
+                'weekday': now.weekday(),
+                'blocked': sorted(get_blocked_node_ids()),
+                'active': [r['id'] for r in rules if is_rule_active(r, now)],
+                'canManage': can_manage(request.user),
+                'clusterConfigured': bool(self.cluster_cfg()[0]),
+            })
+
+        @login_required
+        @require_POST
+        def api_dispatch_rules_save(request):
+            """整体保存规则（仅管理员），保存后立刻同步一次集群锁定。"""
+            if not can_manage(request.user):
+                return JsonResponse({'error': '仅管理员可修改派发规则'}, status=403)
+            from app.dispatch_rules import save_rules, normalize_rule
+            try:
+                data = json.loads(request.POST.get('rules') or '[]')
+            except ValueError:
+                return JsonResponse({'error': '规则数据不是合法 JSON'}, status=400)
+            if not isinstance(data, list):
+                return JsonResponse({'error': '规则数据必须是数组'}, status=400)
+            normalized = [r for r in (normalize_rule(x) for x in data) if r]
+            if len(normalized) != len(data):
+                return JsonResponse({'error': '存在格式不合法的规则（检查时间段格式）'}, status=400)
+            saved = save_rules(normalized)
+            cluster_result = None
+            try:
+                cluster_result = sync_cluster_locks()
+            except Exception as e:
+                logger.warning('保存规则后同步集群失败：%s', e)
+            return JsonResponse({'success': True, 'rules': saved, 'cluster': cluster_result})
+
         return [
             MountPoint('$', main),
             MountPoint('api/nodes$', api_nodes),
@@ -654,6 +761,8 @@ class Plugin(PluginBase):
             MountPoint('api/cluster$', api_cluster),
             MountPoint('api/cluster/config$', api_cluster_config),
             MountPoint('api/cluster/sync$', api_cluster_sync),
+            MountPoint('api/dispatch-rules$', api_dispatch_rules),
+            MountPoint('api/dispatch-rules/save$', api_dispatch_rules_save),
             MountPoint('api/projects$', api_projects),
             MountPoint('api/serverfiles$', api_serverfiles),
             MountPoint('api/serverfiles/import$', api_serverfiles_import),

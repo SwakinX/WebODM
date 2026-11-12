@@ -14,6 +14,7 @@
             <span id="clusterInline"></span>
             <span class="nf-updated" id="lastUpdated"></span>
             {% if can_manage %}
+            <button class="btn btn-default btn-sm" id="rulesBtn"><i class="fa fa-clock-o"></i> 派发规则</button>
             <button class="btn btn-primary btn-sm" id="addNodeBtn"><i class="fa fa-plus"></i> 添加节点</button>
             {% endif %}
             <button class="btn btn-default btn-sm" id="refreshBtn"><i class="fa fa-sync"></i> 刷新</button>
@@ -57,6 +58,53 @@
                 <input type="text" id="mLabel" class="nf-input" placeholder="自定义名称(可选)" style="width: 150px;">
                 <button class="btn btn-default btn-sm" id="mAddBtn"><i class="fa fa-plus"></i> 添加</button>
             </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if can_manage %}
+<!-- 派发时段规则抽屉：页头按钮触发 -->
+<div class="nf-backdrop" id="rulesBackdrop"></div>
+<div class="nf-drawer2" id="rulesDrawer">
+    <div class="nf-drawer2-head">
+        <b><i class="fa fa-clock-o"></i> 派发时段规则</b>
+        <button class="nf-close" id="rulesDrawerClose" title="关闭">×</button>
+    </div>
+    <div class="nf-drawer2-sub">仅影响自动派发的新任务 · 时间按服务器本地时间 · 例外规则优先于禁用规则</div>
+    <div class="nf-drawer2-body">
+        <div class="nf-rules-summary" id="rulesSummary">加载中…</div>
+        <div id="rulesList"></div>
+
+        <div class="nf-rule-form">
+            <div class="nf-hint" style="margin-bottom:8px;" id="ruleFormTitle">新增规则</div>
+            <div class="nf-rule-row">
+                <label>名称 <input type="text" id="ruleName" class="nf-input" style="width:170px;" placeholder="如：白天禁用"></label>
+                <label>模式
+                    <select id="ruleMode" class="nf-input" style="width:120px;">
+                        <option value="block">禁用</option>
+                        <option value="allow">例外（白名单）</option>
+                    </select>
+                </label>
+                <label class="nf-check"><input type="checkbox" id="ruleEnabled" checked> 启用</label>
+            </div>
+            <div class="nf-rule-row">
+                <label>开始 <input type="time" id="ruleStart" class="nf-input" style="width:110px;" value="09:00"></label>
+                <label>结束 <input type="time" id="ruleEnd" class="nf-input" style="width:110px;" value="19:00"></label>
+                <span class="nf-hint">开始 ≥ 结束表示跨天（如 22:00–06:00），星期按开始日计算</span>
+            </div>
+            <div class="nf-hint" style="margin:6px 0 4px;">按星期（周一 → 周日）</div>
+            <div class="nf-day-checks" id="ruleDays"></div>
+            <div class="nf-hint" style="margin:10px 0 4px;">适用节点</div>
+            <div class="nf-node-checks" id="ruleNodes"></div>
+            <div class="nf-rule-row" style="margin-top:10px;">
+                <button class="btn btn-default btn-sm" id="ruleFormAdd"><i class="fa fa-plus"></i> 加入列表</button>
+                <button class="btn btn-default btn-sm" id="ruleFormCancel" style="display:none;">取消编辑</button>
+                <span class="nf-hint">在列表里编辑，点「保存全部」才写入服务器</span>
+            </div>
+        </div>
+        <div style="border-top:1px solid #eef1f4; margin-top:14px; padding-top:12px;">
+            <button class="btn btn-primary btn-sm" id="rulesSaveAll"><i class="fa fa-check"></i> 保存全部规则</button>
         </div>
     </div>
 </div>
@@ -161,13 +209,25 @@
 
     .nf-empty { text-align: center; color: #9aa4ae; padding: 34px 0; }
     .nf-empty .fa { font-size: 30px; color: #d7dce1; display: block; margin-bottom: 8px; }
+
+    /* 派发时段规则抽屉 */
+    .nf-rules-summary { background: #f7f9fb; border: 1px solid #e5e8ec; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; font-size: 12px; color: #55606b; line-height: 1.7; }
+    .nf-rule-form { border-top: 1px dashed #e3e8ee; margin-top: 14px; padding-top: 12px; }
+    .nf-rule-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    .nf-rule-row label { font-size: 12px; color: #55606b; margin: 0; font-weight: 400; }
+    .nf-check { display: flex; align-items: center; gap: 4px; }
+    .nf-day-checks, .nf-node-checks { display: flex; flex-wrap: wrap; gap: 4px 12px; max-height: 110px; overflow-y: auto; border: 1px solid #e5e8ec; border-radius: 4px; padding: 6px 8px; }
+    .nf-day-checks label, .nf-node-checks label { font-size: 12px; color: #55606b; display: flex; align-items: center; gap: 3px; margin: 0; font-weight: 400; }
+    .nf-rule-item { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; border: 1px solid #e5e8ec; border-radius: 5px; padding: 8px 10px; margin-bottom: 8px; font-size: 12px; }
+    .nf-rule-item.off { opacity: .55; }
+    .nf-rule-ops { white-space: nowrap; }
 </style>
 
 <script>
 (function () {
     /* 管理员权限：模板给初始值，后端 api/nodes 每次响应校准（统一用 state.canManage） */
     var STATUS = { 10: ['排队', 'nf-queued'], 20: ['运行中', 'nf-running'], 30: ['失败', 'nf-failed'], 40: ['完成', 'nf-done'], 50: ['已取消', 'nf-canceled'] };
-    var state = { nodes: [], canManage: {{ can_manage|yesno:'true,false' }}, openNode: null, probing: false, editLabel: null, lastScan: null, cluster: null, showCfg: false, clusterCollapsed: true };
+    var state = { nodes: [], canManage: {{ can_manage|yesno:'true,false' }}, openNode: null, probing: false, editLabel: null, lastScan: null, cluster: null, showCfg: false, clusterCollapsed: true, rules: [], ruleNodes: [], rulesMeta: null, editRuleId: null };
     var csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
     /* ---------- 工具 ---------- */
@@ -506,7 +566,8 @@
             .catch(function (e) { document.getElementById('drawerBody').innerHTML = '<div class="nf-err" style="padding:12px;">读取失败：' + esc(e.message) + '</div>'; });
     }
     function openDrawer(nodeId) {
-        closeAdd();                 // 任务抽屉与添加节点抽屉互斥
+        closeAdd();                 // 三个抽屉互斥
+        closeRules();
         state.openNode = nodeId;
         var node = nodeById(nodeId);
         document.getElementById('drawerTitle').textContent = '任务管理 · ' + (node ? node.label : nodeId);
@@ -524,8 +585,176 @@
     }
 
     /* ---------- 添加节点抽屉 ---------- */
+    /* ---------- 派发时段规则 ---------- */
+    var WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
+    function openRules() {
+        closeDrawer();
+        closeAdd();
+        var d = document.getElementById('rulesDrawer');
+        var b = document.getElementById('rulesBackdrop');
+        if (!d) return;                       // 非管理员页面没有这个抽屉
+        d.classList.add('open');
+        b.classList.add('open');
+        loadRuleData();
+    }
+    function closeRules() {
+        var d = document.getElementById('rulesDrawer');
+        var b = document.getElementById('rulesBackdrop');
+        if (d) d.classList.remove('open');
+        if (b) b.classList.remove('open');
+    }
+    function loadRuleData() {
+        api('api/dispatch-rules').then(function (j) {
+            state.rules = j.rules || [];
+            state.ruleNodes = j.nodes || [];
+            state.rulesMeta = j;
+            state.editRuleId = null;
+            renderRuleChecks();
+            clearRuleForm();
+            renderRulesList();
+            renderRulesSummary();
+        }).catch(function (e) { toast('读取派发规则失败：' + e.message, 'err'); });
+    }
+    function renderRuleChecks() {
+        var days = document.getElementById('ruleDays');
+        if (days) days.innerHTML = WEEKDAYS.map(function (w, i) {
+            return '<label><input type="checkbox" class="nf-day" value="' + i + '" checked> 周' + w + '</label>';
+        }).join('');
+        var nd = document.getElementById('ruleNodes');
+        if (nd) nd.innerHTML = (state.ruleNodes || []).length
+            ? state.ruleNodes.map(function (n) {
+                return '<label><input type="checkbox" class="nf-node" value="' + n.id + '"> ' +
+                    esc(n.label) + ' <span class="nf-hint">' + esc(n.host) + '</span></label>';
+            }).join('')
+            : '<span class="nf-hint">暂无可用节点</span>';
+    }
+    function selectedDays() {
+        var out = '0000000';
+        var boxes = document.querySelectorAll('#ruleDays .nf-day');
+        for (var i = 0; i < boxes.length; i++) {
+            var idx = parseInt(boxes[i].value, 10);
+            if (boxes[i].checked && idx >= 0 && idx < 7) {
+                out = out.substring(0, idx) + '1' + out.substring(idx + 1);
+            }
+        }
+        return out;
+    }
+    function selectedNodeIds() {
+        var ids = [];
+        var boxes = document.querySelectorAll('#ruleNodes .nf-node');
+        for (var i = 0; i < boxes.length; i++) {
+            if (boxes[i].checked) ids.push(parseInt(boxes[i].value, 10));
+        }
+        return ids;
+    }
+    function newRuleId() {
+        return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+    function clearRuleForm() {
+        state.editRuleId = null;
+        var name = document.getElementById('ruleName'); if (name) name.value = '';
+        var mode = document.getElementById('ruleMode'); if (mode) mode.value = 'block';
+        var start = document.getElementById('ruleStart'); if (start) start.value = '09:00';
+        var end = document.getElementById('ruleEnd'); if (end) end.value = '19:00';
+        var en = document.getElementById('ruleEnabled'); if (en) en.checked = true;
+        var title = document.getElementById('ruleFormTitle'); if (title) title.textContent = '新增规则';
+        var cancel = document.getElementById('ruleFormCancel'); if (cancel) cancel.style.display = 'none';
+        var add = document.getElementById('ruleFormAdd'); if (add) add.innerHTML = '<i class="fa fa-plus"></i> 加入列表';
+        var days = document.querySelectorAll('#ruleDays .nf-day');
+        for (var i = 0; i < days.length; i++) days[i].checked = true;
+        var nodes = document.querySelectorAll('#ruleNodes .nf-node');
+        for (var j = 0; j < nodes.length; j++) nodes[j].checked = false;
+    }
+    function fillRuleForm(rule) {
+        state.editRuleId = rule.id;
+        document.getElementById('ruleName').value = rule.name || '';
+        document.getElementById('ruleMode').value = rule.mode || 'block';
+        document.getElementById('ruleStart').value = rule.start;
+        document.getElementById('ruleEnd').value = rule.end;
+        document.getElementById('ruleEnabled').checked = !!rule.enabled;
+        var days = document.querySelectorAll('#ruleDays .nf-day');
+        for (var i = 0; i < days.length; i++) days[i].checked = rule.days.charAt(i) === '1';
+        var ids = rule.node_ids || [];
+        var nodes = document.querySelectorAll('#ruleNodes .nf-node');
+        for (var j = 0; j < nodes.length; j++) {
+            nodes[j].checked = ids.indexOf(parseInt(nodes[j].value, 10)) >= 0;
+        }
+        document.getElementById('ruleFormTitle').textContent = '编辑规则：' + (rule.name || rule.id);
+        document.getElementById('ruleFormCancel').style.display = 'inline-block';
+        document.getElementById('ruleFormAdd').innerHTML = '<i class="fa fa-check"></i> 更新列表';
+    }
+    function ruleFromForm() {
+        var name = (document.getElementById('ruleName').value || '').trim();
+        var start = document.getElementById('ruleStart').value;
+        var end = document.getElementById('ruleEnd').value;
+        if (!/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end)) {
+            toast('请填写完整的开始和结束时间', 'err');
+            return null;
+        }
+        var ids = selectedNodeIds();
+        if (!ids.length) { toast('请至少选择一个节点', 'err'); return null; }
+        return {
+            id: state.editRuleId || newRuleId(),
+            name: name || (start + '–' + end),
+            mode: document.getElementById('ruleMode').value,
+            node_ids: ids,
+            start: start,
+            end: end,
+            days: selectedDays(),
+            enabled: document.getElementById('ruleEnabled').checked
+        };
+    }
+    function ruleNodeLabel(id) {
+        var list = state.ruleNodes || [];
+        for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].label;
+        return '#' + id;
+    }
+    function renderRulesList() {
+        var el = document.getElementById('rulesList');
+        if (!el) return;
+        var rules = state.rules || [];
+        if (!rules.length) {
+            el.innerHTML = '<div class="nf-empty" style="padding:16px;">还没有规则</div>';
+            return;
+        }
+        el.innerHTML = rules.map(function (r) {
+            var names = (r.node_ids || []).map(ruleNodeLabel).map(esc).join('、');
+            var days = (r.days || '1111111').split('').map(function (c, i) {
+                return c === '1' ? WEEKDAYS[i] : '';
+            }).filter(Boolean).join('');
+            return '<div class="nf-rule-item' + (r.enabled ? '' : ' off') + '">' +
+                '<div><b>' + esc(r.name) + '</b> ' +
+                chip(r.mode === 'allow' ? '例外' : '禁用', r.mode === 'allow' ? 'nf-online' : 'nf-queued') +
+                (r.enabled ? '' : ' ' + chip('已停用', 'nf-canceled')) +
+                '<div class="nf-hint">' + esc(r.start + '–' + r.end) + ' · 周' + esc(days || '无') +
+                ' · ' + esc(names) + '</div></div>' +
+                '<div class="nf-rule-ops">' +
+                '<button class="btn btn-default btn-xs" onclick="NodeFleet.editRule(\'' + esc(r.id) + '\')">编辑</button> ' +
+                '<button class="btn btn-default btn-xs" onclick="NodeFleet.toggleRule(\'' + esc(r.id) + '\')">' +
+                (r.enabled ? '停用' : '启用') + '</button> ' +
+                '<button class="btn btn-danger btn-xs" onclick="NodeFleet.deleteRule(\'' + esc(r.id) + '\')">删除</button>' +
+                '</div></div>';
+        }).join('');
+    }
+    function renderRulesSummary() {
+        var el = document.getElementById('rulesSummary');
+        if (!el || !state.rulesMeta) return;
+        var m = state.rulesMeta;
+        var blocked = (m.blocked || []).map(function (id) {
+            for (var i = 0; i < (m.nodes || []).length; i++) {
+                if (m.nodes[i].id === id) return m.nodes[i].label;
+            }
+            return '#' + id;
+        });
+        el.innerHTML = '服务器时间 <b>' + esc(m.now) + '</b>（周' + WEEKDAYS[m.weekday] + '） · 当前禁用节点：<b>' +
+            (blocked.length ? esc(blocked.join('、')) : '无') + '</b><br>' +
+            '集群：' + (m.clusterConfigured ? '已配置，规则会同步锁定节点' : '未配置，仅 WebODM 侧拦截') +
+            ' · 生效规则 ' + (m.active || []).length + ' 条';
+    }
+
     function openAdd() {
-        closeDrawer();              // 两个抽屉不同时打开
+        closeDrawer();              // 三个抽屉不同时打开
+        closeRules();
         document.getElementById('addDrawer').classList.add('open');
         document.getElementById('addBackdrop').classList.add('open');
         var cidr = document.getElementById('scanCidr');
@@ -558,6 +787,21 @@
 
     /* ---------- 对外动作 ---------- */
     window.NodeFleet = {
+        openRules: function () { openRules(); },
+        closeRules: function () { closeRules(); },
+        editRule: function (id) {
+            var found = (state.rules || []).filter(function (r) { return r.id === id; })[0];
+            if (found) fillRuleForm(found);
+        },
+        toggleRule: function (id) {
+            (state.rules || []).forEach(function (r) { if (r.id === id) r.enabled = !r.enabled; });
+            renderRulesList();
+        },
+        deleteRule: function (id) {
+            state.rules = (state.rules || []).filter(function (r) { return r.id !== id; });
+            if (state.editRuleId === id) clearRuleForm();
+            renderRulesList();
+        },
         openConsole: function (nodeId) {
             // 控制台 URL 含 token，改为点击时向后端取，避免 token 出现在页面 HTML / 缓存里
             api('api/node/' + nodeId + '/console').then(function (j) {
@@ -759,8 +1003,42 @@
     if (addBackdrop) addBackdrop.addEventListener('click', closeAdd);
     document.getElementById('drawerClose').addEventListener('click', closeDrawer);
     document.getElementById('taskBackdrop').addEventListener('click', closeDrawer);
+
+    /* 派发时段规则抽屉 */
+    var rulesBtn = document.getElementById('rulesBtn');
+    if (rulesBtn) rulesBtn.addEventListener('click', openRules);
+    var rulesClose = document.getElementById('rulesDrawerClose');
+    if (rulesClose) rulesClose.addEventListener('click', closeRules);
+    var rulesBackdrop = document.getElementById('rulesBackdrop');
+    if (rulesBackdrop) rulesBackdrop.addEventListener('click', closeRules);
+    var ruleFormAdd = document.getElementById('ruleFormAdd');
+    if (ruleFormAdd) ruleFormAdd.addEventListener('click', function () {
+        var rule = ruleFromForm();
+        if (!rule) return;
+        if (state.editRuleId) {
+            state.rules = state.rules.map(function (r) { return r.id === rule.id ? rule : r; });
+        } else {
+            state.rules.push(rule);
+        }
+        clearRuleForm();
+        renderRulesList();
+    });
+    var ruleFormCancel = document.getElementById('ruleFormCancel');
+    if (ruleFormCancel) ruleFormCancel.addEventListener('click', clearRuleForm);
+    var rulesSaveAll = document.getElementById('rulesSaveAll');
+    if (rulesSaveAll) rulesSaveAll.addEventListener('click', function () {
+        api('api/dispatch-rules/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'rules=' + encodeURIComponent(JSON.stringify(state.rules || []))
+        }).then(function () {
+            toast('派发规则已保存', 'ok');
+            loadRuleData();
+        }).catch(function (e) { toast('保存失败：' + e.message, 'err'); });
+    });
+
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') { closeAdd(); closeDrawer(); }
+        if (e.key === 'Escape') { closeAdd(); closeDrawer(); closeRules(); }
     });
 
     // 1) 先渲染 localStorage 节点缓存（秒开，无需等网络）
