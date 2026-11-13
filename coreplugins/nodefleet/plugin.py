@@ -4,7 +4,6 @@ import json
 import logging
 import os
 import re
-import shutil
 import socket
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
@@ -18,7 +17,6 @@ from django.views.decorators.http import require_POST
 from guardian.shortcuts import assign_perm, get_objects_for_user
 
 from app.plugins import PluginBase, Menu, MountPoint
-from app.plugins.functions import get_plugin_by_name
 from nodeodm.models import ProcessingNode
 
 logger = logging.getLogger('app.logger')
@@ -179,68 +177,7 @@ def sync_cluster_locks():
             'actions': applied}
 
 
-# 服务器文件导入：允许的任务文件扩展名
-IMPORT_ALLOWED_EXT = ('.zip', '.jpg', '.jpeg', '.png', '.tif', '.tiff', '.txt')
-
-
-def serverfiles_allowed_roots(plugin):
-    """
-    可选根目录白名单：GlobalDataStore 的 'import_allowed_roots'，逗号分隔。
-    留空 = 不限制（可浏览整个服务器，仅超级管理员可用）。
-    """
-    try:
-        raw = (plugin.get_global_data_store().get_string('import_allowed_roots') or '').strip()
-    except Exception:
-        return []
-    return [os.path.abspath(p.strip()) for p in raw.split(',') if p.strip()]
-
-
-def list_browse_roots():
-    """根视图：Windows 列可用盘符，其它平台列 '/'。"""
-    if os.name == 'nt':
-        import string
-        roots = []
-        for letter in string.ascii_uppercase:
-            p = letter + ':\\'
-            if os.path.isdir(p):
-                roots.append(p)
-        return roots
-    return ['/']
-
-
-def normalize_browse_path(path, allowed_roots=None):
-    """把前端传来的路径规范化为绝对路径；空路径返回 None（表示列根视图）。"""
-    if path is None:
-        return None
-    path = str(path).strip()
-    if not path:
-        return None
-    p = os.path.abspath(path)
-    if allowed_roots:
-        allowed = False
-        for root in allowed_roots:
-            # 盘符根 'D:\' 去掉分隔符后再补，避免拼成 'D:\\'
-            base = os.path.abspath(root).rstrip(os.sep) or os.sep
-            if p == base or p.startswith(base + os.sep):
-                allowed = True
-                break
-        if not allowed:
-            return None
-    return p
-
-
-def is_importable(filename):
-    return os.path.splitext(filename)[1].lower() in IMPORT_ALLOWED_EXT
-
-
 class Plugin(PluginBase):
-    def include_js_files(self):
-        # 用文件 mtime 作版本号：main.js 一改，浏览器缓存自动失效
-        try:
-            version = int(os.path.getmtime(self.get_path('public', 'main.js')))
-        except OSError:
-            version = 0
-        return ['main.js?v={}'.format(version)]
 
     def cluster_cfg(self):
         """ClusterODX admin web 地址与密码（存 GlobalDataStore，服务器侧）。"""
@@ -690,151 +627,6 @@ class Plugin(PluginBase):
                     failed.append({'node': key, 'error': str(data)})
             return JsonResponse({'success': True, 'added': added, 'skipped': skipped, 'failed': failed})
 
-        @login_required
-        def api_csrf(request):
-            """给插件前端 main.js 提供 CSRF 令牌（同步设置 cookie）。"""
-            from django.middleware.csrf import get_token
-            return JsonResponse({'csrf': get_token(request)})
-
-        @login_required
-        def api_projects(request):
-            from app.models import Project
-            projects = get_objects_for_user(request.user, 'view_project', Project, accept_global_perms=False)
-            return JsonResponse({'projects': [{'id': p.id, 'name': p.name} for p in projects]})
-
-        @login_required
-        def api_serverfiles(request):
-            """服务器文件浏览器：列任意目录（仅管理员）。?path= 绝对路径；空则列盘符/根。"""
-            if not can_manage(request.user):
-                return JsonResponse({'error': '仅管理员可浏览服务器文件'}, status=403)
-            plugin = get_plugin_by_name('nodefleet')
-            allowed = serverfiles_allowed_roots(plugin)
-            target = normalize_browse_path(request.GET.get('path', ''), allowed)
-            if target is None:
-                roots = allowed if allowed else list_browse_roots()
-                return JsonResponse({
-                    'path': '', 'parent': '', 'root_view': True,
-                    'dirs': [{'name': r, 'path': r} for r in roots], 'files': []})
-            if not os.path.isdir(target):
-                return JsonResponse({'error': '目录不存在或不可访问'}, status=404)
-            dirs, files = [], []
-            try:
-                for name in sorted(os.listdir(target)):
-                    fp = os.path.join(target, name)
-                    if os.path.isdir(fp):
-                        dirs.append({'name': name, 'path': fp})
-                    else:
-                        try:
-                            st = os.stat(fp)
-                        except OSError:
-                            continue
-                        files.append({'name': name, 'size': st.st_size,
-                                      'allowed': is_importable(name),
-                                      'mtime': int(st.st_mtime * 1000)})
-            except OSError as e:
-                return JsonResponse({'error': str(e)}, status=500)
-            parent = os.path.dirname(target.rstrip(os.sep)) or ''
-            if parent == target:
-                parent = ''
-            return JsonResponse({'path': target, 'parent': parent,
-                                 'root_view': False, 'dirs': dirs, 'files': files})
-
-        @login_required
-        @require_POST
-        def api_serverfiles_import(request):
-            """把勾选的文件/文件夹导入为任务（服务器侧复制，无需上传）。仅管理员。"""
-            if not can_manage(request.user):
-                return JsonResponse({'error': '仅管理员可导入'}, status=403)
-            from app.models import Project, Task
-            plugin = get_plugin_by_name('nodefleet')
-            allowed = serverfiles_allowed_roots(plugin)
-            d = normalize_browse_path(request.POST.get('dir', ''), allowed)
-            if d is None or not os.path.isdir(d):
-                return JsonResponse({'error': '目录不合法或不存在'}, status=400)
-
-            # 'file.jpg' = 单个文件；'dir:sub' = 递归收集该文件夹内的数据文件
-            MAX_IMPORT_FILES = 500
-            MAX_DEPTH = 6
-            picked = []   # (源绝对路径, 目标文件名)
-
-            def collect_dir(base, depth):
-                if depth > MAX_DEPTH:
-                    return
-                try:
-                    names = sorted(os.listdir(base))
-                except OSError:
-                    return
-                for child in names:
-                    if len(picked) >= MAX_IMPORT_FILES:
-                        return
-                    fp = os.path.join(base, child)
-                    if os.path.isdir(fp):
-                        collect_dir(fp, depth + 1)
-                    elif os.path.isfile(fp) and is_importable(child):
-                        picked.append((fp, child))
-
-            for item in request.POST.getlist('files'):
-                is_dir = item.startswith('dir:')
-                name = item[4:] if is_dir else item
-                # 只允许当前目录下的直接子项，杜绝路径注入
-                if not name or name in ('.', '..') or os.path.basename(name) != name:
-                    continue
-                src = os.path.join(d, name)
-                if is_dir:
-                    if os.path.isdir(src):
-                        collect_dir(src, 1)
-                else:
-                    if os.path.isfile(src) and is_importable(name):
-                        picked.append((src, name))
-                if len(picked) >= MAX_IMPORT_FILES:
-                    break
-            if not picked:
-                return JsonResponse({'error': '没有可导入的文件（支持 zip/图片/txt）'}, status=400)
-            picked = picked[:MAX_IMPORT_FILES]
-
-            # 同名文件自动加序号，避免互相覆盖
-            used, unique = set(), []
-            for src, dst_name in picked:
-                candidate, i = dst_name, 1
-                while candidate in used:
-                    base, ext = os.path.splitext(dst_name)
-                    candidate = '{}_{}{}'.format(base, i, ext)
-                    i += 1
-                used.add(candidate)
-                unique.append((src, candidate))
-
-            try:
-                pid = int(request.POST.get('project'))
-            except (TypeError, ValueError):
-                return JsonResponse({'error': '请选择目标项目'}, status=400)
-            project = get_objects_for_user(request.user, 'view_project', Project, accept_global_perms=False).filter(pk=pid).first()
-            if project is None:
-                return JsonResponse({'error': '项目不存在或无权限'}, status=404)
-            name = (request.POST.get('name') or '').strip() or (
-                unique[0][1] if len(unique) == 1 else '服务器导入 ×{}'.format(len(unique)))
-            task = Task.objects.create(project=project, name=name, auto_processing_node=True, partial=True)
-            dst_dir = task.task_path()
-            os.makedirs(dst_dir, exist_ok=True)
-            copied = 0
-            for src, dst_name in unique:
-                try:
-                    shutil.copy2(src, os.path.join(dst_dir, dst_name))
-                    copied += 1
-                except OSError as e:
-                    logger.warning('复制 %s 失败：%s', src, e)
-            if not copied:
-                task.delete()
-                return JsonResponse({'error': '文件复制失败'}, status=500)
-            # 保持 partial=True，与正常「从本机上传」一致：任务停在
-            # 「Set a processing node / Waiting to start processing」，
-            # 用户在任务列表里调整节点与参数后点 Start Processing（commit）才真正开始。
-            # worker.get_pending_tasks() 只挑 partial=False 的任务，所以这里不会自动派发。
-            task.images_count = len(task.scan_images())
-            task.update_size()
-            task.save()
-            return JsonResponse({'success': True, 'task_id': str(task.id), 'project': project.pk,
-                                 'images_count': task.images_count, 'files': copied,
-                                 'partial': True})
 
         @login_required
         @require_POST
@@ -921,8 +713,4 @@ class Plugin(PluginBase):
             MountPoint('api/dispatch-rules$', api_dispatch_rules),
             MountPoint('api/dispatch-rules/save$', api_dispatch_rules_save),
             MountPoint('api/node/(?P<pk>\\d+)/pause$', api_node_pause),
-            MountPoint('api/projects$', api_projects),
-            MountPoint('api/serverfiles$', api_serverfiles),
-            MountPoint('api/serverfiles/import$', api_serverfiles_import),
-            MountPoint('api/csrf$', api_csrf),
         ]
