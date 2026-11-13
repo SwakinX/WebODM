@@ -89,7 +89,14 @@ def node_request(node, path, method='GET', timeout=6, json_body=None):
 
 
 def get_user_nodes(user):
-    return get_objects_for_user(user, 'view_processingnode', ProcessingNode, accept_global_perms=False)
+    # ClusterODX 集群入口（WebODM 用它把任务提交给集群）不是真实 NodeODX：
+    # 它的 /info 返回虚拟大值（CPU 核心 99999999999 等）、没有任务列表，
+    # 显示在节点管理页只会给出误导信息。它仍需留在 ProcessingNode 表里，
+    # 这样 WebODM 的「处理节点」下拉才能选到集群；这里只把它从本插件的
+    # 节点列表、派发规则候选以及所有节点操作中排除，避免误删/误锁。
+    return get_objects_for_user(user, 'view_processingnode', ProcessingNode,
+                                accept_global_perms=False
+                                ).exclude(port=3000).exclude(label__startswith='集群入口')
 
 
 def can_manage(user):

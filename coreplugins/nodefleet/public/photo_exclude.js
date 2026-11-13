@@ -1,14 +1,19 @@
 /*
- * 航线预览剔除照片：在上传前的 GPS 预览地图上剔除混入的其它项目照片。
+ * 航线预览剔除照片：在上传前的 GPS 预览地图里挑出混入的其它项目照片。
  *
- * - 单张：点开照片点位气泡后出现「剔除这张照片」
- * - 批量：点「框选剔除」，在地图上拖一个矩形，剔除框内所有照片
+ * 两段式，避免误删：
+ *   1. 选中：点照片气泡里的「选中这张照片」，或点「框选选择」拖矩形批量选中；
+ *      再次选择同一批即取消选中，选中点位变红。
+ *   2. 确认：点「确认删除 (N)」才真正剔除，一次更新界面，不需要手动刷新。
  *
  * 剔除必须同时更新三处，否则任务无法 commit：
  *   1. Dropzone 队列（dz.removeFile）—— 决定实际上传哪些文件
  *   2. ProjectListItem 的 state.upload（files/totalCount/totalBytes）——
  *      checkQueueCompleted 用 totalCount 判断上传是否完成
  *   3. MapPreview 的 exifData / Leaflet 图层 —— 让地图点位与航线同步消失
+ *
+ * 框选覆盖层挂在 .map-preview 上（不是 .leaflet-container 的子元素），
+ * 这样 mousedown 不会冒泡到 Leaflet，拖拽时地图不会跟着平移。
  *
  * 不改前端 bundle：通过 React fiber 定位已挂载的组件实例（React 16 的
  * __reactInternalInstance$ / 新版 __reactFiber$ 都兼容），找不到实例时
@@ -19,6 +24,8 @@
 
     var ITEM_SELECTOR = 'li.project-list-item';
     var boundMaps = [];
+    var SELECTED_STYLE = { color: '#e74c3c', fillColor: '#e74c3c' };
+    var NORMAL_STYLE = { color: '#fcfcff', fillColor: '#4b96f3' };
 
     function fiberOf(el) {
         if (!el) return null;
@@ -66,8 +73,8 @@
         var hint = document.createElement('div');
         hint.className = 'nf-exclude-hint';
         hint.textContent = msg;
-        hint.style.cssText = 'position:absolute;top:8px;left:50%;transform:translateX(-50%);' +
-            'z-index:1100;background:#fff;padding:5px 12px;border-radius:4px;' +
+        hint.style.cssText = 'position:absolute;top:44px;left:50%;transform:translateX(-50%);' +
+            'z-index:1200;background:#fff;padding:5px 12px;border-radius:4px;' +
             'box-shadow:0 1px 5px rgba(0,0,0,.25);font-size:12px;color:#18bc9c;white-space:nowrap;';
         if (host.style.position !== 'absolute' && host.style.position !== 'relative') {
             host.style.position = 'relative';
@@ -98,6 +105,98 @@
         return null;
     }
 
+    function layerForFile(mp, file, selected) {
+        var ed = null, i;
+        for (i = 0; i < (mp.exifData || []).length; i++) {
+            if (mp.exifData[i].image === file) { ed = mp.exifData[i]; break; }
+        }
+        if (!ed || !ed.gps || !mp.imagesGroup || typeof mp.imagesGroup.eachLayer !== 'function') return null;
+        var taken = [];
+        for (i = 0; i < selected.length; i++) if (selected[i].layer) taken.push(selected[i].layer);
+        var found = null;
+        mp.imagesGroup.eachLayer(function (layer) {
+            if (found || taken.indexOf(layer) >= 0) return;
+            var ll = layer.getLatLng && layer.getLatLng();
+            if (ll && Math.abs(ed.gps.latitude - ll.lat) < 1e-8 &&
+                Math.abs(ed.gps.longitude - ll.lng) < 1e-8) found = layer;
+        });
+        return found;
+    }
+
+    function paint(layer, selected) {
+        if (layer && typeof layer.setStyle === 'function') {
+            try { layer.setStyle(selected ? SELECTED_STYLE : NORMAL_STYLE); } catch (e) {}
+        }
+    }
+
+    function getSelected(previewEl) {
+        if (!previewEl._nfSelected) previewEl._nfSelected = [];
+        return previewEl._nfSelected;
+    }
+
+    function findSel(previewEl, file) {
+        var s = getSelected(previewEl);
+        for (var i = 0; i < s.length; i++) if (s[i].file === file) return s[i];
+        return null;
+    }
+
+    function selectFile(previewEl, ctx, file) {
+        if (findSel(previewEl, file)) return false;
+        var layer = layerForFile(ctx.preview, file, getSelected(previewEl));
+        getSelected(previewEl).push({ file: file, layer: layer });
+        paint(layer, true);
+        return true;
+    }
+
+    function deselectFile(previewEl, file) {
+        var s = getSelected(previewEl);
+        for (var i = 0; i < s.length; i++) {
+            if (s[i].file === file) {
+                paint(s[i].layer, false);
+                s.splice(i, 1);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function toggleFiles(li, previewEl, ctx, files) {
+        var allSelected = files.length > 0, i;
+        for (i = 0; i < files.length; i++) {
+            if (!findSel(previewEl, files[i])) { allSelected = false; break; }
+        }
+        var added = 0, removed = 0;
+        for (i = 0; i < files.length; i++) {
+            if (allSelected) {
+                if (deselectFile(previewEl, files[i])) removed++;
+            } else {
+                if (selectFile(previewEl, ctx, files[i])) added++;
+            }
+        }
+        return { added: added, removed: removed };
+    }
+
+    function clearSelection(li, previewEl, quiet) {
+        var s = getSelected(previewEl), i;
+        for (i = 0; i < s.length; i++) paint(s[i].layer, false);
+        previewEl._nfSelected = [];
+        updateToolbar(previewEl);
+        if (!quiet) showHint(li, '已清空选择');
+    }
+
+    function updateToolbar(previewEl) {
+        var n = getSelected(previewEl).length;
+        var count = previewEl.querySelector('.nf-exclude-count');
+        var confirm = previewEl.querySelector('.nf-exclude-confirm');
+        var clear = previewEl.querySelector('.nf-exclude-clear');
+        if (count) count.textContent = '已选中 ' + n + ' 张';
+        if (confirm) {
+            confirm.disabled = n === 0;
+            confirm.textContent = n ? '确认删除 (' + n + ')' : '确认删除';
+        }
+        if (clear) clear.disabled = n === 0;
+    }
+
     function redrawPath(mp) {
         var old = mp.capturePath;
         if (!old) return;
@@ -114,6 +213,7 @@
         } catch (e) { mp.capturePath = null; }
     }
 
+    // 真正执行删除：只在用户点「确认删除」后调用一次
     function exclude(li, ctx, files) {
         var proj = ctx.project, mp = ctx.preview;
         var removed = [], i;
@@ -169,11 +269,26 @@
             }
         } catch (e) {}
 
-        showHint(li, '已剔除 ' + removed.length + ' 张照片，剩余 ' + keep.length + ' 个文件');
+        showHint(li, '已剔除 ' + removed.length + ' 张照片，剩余 ' + keep.length + ' 个文件（预览已刷新）');
         return removed.length;
     }
 
-    function bindPopup(li, mp) {
+    function confirmDelete(li, previewEl) {
+        var ctx = contextFor(li);
+        var sel = getSelected(previewEl);
+        if (!ctx || !sel.length) return;
+        var files = [], i;
+        for (i = 0; i < sel.length; i++) {
+            paint(sel[i].layer, false);
+            files.push(sel[i].file);
+        }
+        previewEl._nfSelected = [];
+        exclude(li, ctx, files);
+        updateToolbar(previewEl);
+        try { ctx.preview.map.closePopup(); } catch (e) {}
+    }
+
+    function bindPopup(li, previewEl, mp) {
         if (boundMaps.indexOf(mp.map) >= 0) return;
         boundMaps.push(mp.map);
         mp.map.on('popupopen', function (e) {
@@ -185,17 +300,31 @@
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'btn btn-danger btn-xs nf-exclude-one';
-            btn.textContent = '剔除这张照片';
             btn.style.marginTop = '6px';
+
+            function refreshLabel() {
+                var ctx = contextFor(li);
+                var file = ctx ? fileFromLayer(ctx.preview, popup._source) : null;
+                var on = !!(file && findSel(previewEl, file));
+                btn.textContent = on ? '取消选中' : '选中这张照片';
+                btn.className = 'btn btn-xs nf-exclude-one ' + (on ? 'btn-default' : 'btn-danger');
+                return { ctx: ctx, file: file };
+            }
+
+            refreshLabel();
             btn.addEventListener('click', function (ev) {
                 ev.preventDefault();
                 ev.stopPropagation();
-                var ctx = contextFor(li);
-                if (!ctx) { showHint(li, '无法定位上传状态，请刷新页面后重试'); return; }
-                var file = fileFromLayer(ctx.preview, popup._source);
-                if (!file) { showHint(li, '找不到对应照片，请重新点开点位'); return; }
-                exclude(li, ctx, [file]);
-                try { ctx.preview.map.closePopup(); } catch (err) {}
+                var s = refreshLabel();
+                if (!s.ctx) { showHint(li, '无法定位上传状态，请刷新页面后重试'); return; }
+                if (!s.file) { showHint(li, '找不到对应照片，请重新点开点位'); return; }
+                var on = !!findSel(previewEl, s.file);
+                if (on) deselectFile(previewEl, s.file);
+                else selectFile(previewEl, s.ctx, s.file);
+                updateToolbar(previewEl);
+                var n = getSelected(previewEl).length;
+                showHint(li, (on ? '已取消选中，' : '已选中，') + '当前 ' + n + ' 张待删除（点「确认删除」执行）');
+                refreshLabel();
             });
             content.appendChild(document.createElement('br'));
             content.appendChild(btn);
@@ -208,18 +337,20 @@
         var overlay = document.createElement('div');
         overlay.className = 'nf-exclude-overlay';
         overlay.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;' +
-                                'z-index:1000;cursor:crosshair;';
+                                'z-index:1000;cursor:crosshair;touch-action:none;user-select:none;';
         var box = document.createElement('div');
         box.style.cssText = 'position:absolute;border:2px dashed #e74c3c;' +
                             'background:rgba(231,76,60,.12);display:none;pointer-events:none;';
         overlay.appendChild(box);
         var tip = document.createElement('div');
-        tip.textContent = '拖拽框选要剔除的照片 · 按 ESC 取消';
+        tip.textContent = '拖拽框选要剔除的照片 · 再次框选同一批可取消 · 按 ESC 退出';
         tip.style.cssText = 'position:absolute;top:8px;left:50%;transform:translateX(-50%);' +
             'background:rgba(0,0,0,.62);color:#fff;padding:4px 10px;border-radius:3px;' +
             'font-size:12px;white-space:nowrap;pointer-events:none;';
         overlay.appendChild(tip);
-        mapEl.appendChild(overlay);
+        // 挂在 .map-preview 上而不是 .leaflet-container 里：
+        // mousedown 不会冒泡到 Leaflet，拖框时地图不会跟着移动。
+        previewEl.appendChild(overlay);
         btn.className = btn.className.replace(/\s*active\s*/, ' ') + ' active';
         btn.title = '拖拽选择矩形；再次点击可退出框选模式';
 
@@ -231,15 +362,24 @@
         document.addEventListener('keydown', onKey);
 
         function local(e) {
-            var r = overlay.getBoundingClientRect();
-            return { x: e.clientX - r.left, y: e.clientY - r.top };
+            var m = mapEl.getBoundingClientRect();
+            return { x: e.clientX - m.left, y: e.clientY - m.top };
+        }
+        function draw(x1, y1, x2, y2) {
+            var o = overlay.getBoundingClientRect();
+            var m = mapEl.getBoundingClientRect();
+            box.style.display = 'block';
+            box.style.left = (m.left - o.left + Math.min(x1, x2)) + 'px';
+            box.style.top = (m.top - o.top + Math.min(y1, y2)) + 'px';
+            box.style.width = Math.abs(x2 - x1) + 'px';
+            box.style.height = Math.abs(y2 - y1) + 'px';
         }
         function stop(ev) {
             if (ev) { ev.preventDefault(); ev.stopPropagation(); }
             document.removeEventListener('keydown', onKey);
             if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
             btn.className = btn.className.replace(/\s*active\s*/, ' ');
-            btn.title = '在地图上拖一个矩形，剔除框内所有照片';
+            btn.title = '在地图上拖一个矩形，选中框内所有照片';
             previewEl._nfBoxActive = false;
             previewEl._nfStopBox = null;
         }
@@ -247,18 +387,13 @@
             e.preventDefault(); e.stopPropagation();
             var p = local(e);
             sx = p.x; sy = p.y; dragging = true;
-            box.style.display = 'block';
-            box.style.left = sx + 'px'; box.style.top = sy + 'px';
-            box.style.width = '0px'; box.style.height = '0px';
+            draw(sx, sy, sx, sy);
         }
         function move(e) {
             if (!dragging) return;
             e.preventDefault(); e.stopPropagation();
             var p = local(e);
-            box.style.left = Math.min(sx, p.x) + 'px';
-            box.style.top = Math.min(sy, p.y) + 'px';
-            box.style.width = Math.abs(p.x - sx) + 'px';
-            box.style.height = Math.abs(p.y - sy) + 'px';
+            draw(sx, sy, p.x, p.y);
         }
         function up(e) {
             if (!dragging) return;
@@ -280,7 +415,13 @@
                 if (pt.x >= x1 && pt.x <= x2 && pt.y >= y1 && pt.y <= y2) hits.push(ed.image);
             });
             if (!hits.length) { showHint(li, '框选范围内没有照片'); return; }
-            exclude(li, ctx, hits);
+
+            var changed = toggleFiles(li, previewEl, ctx, hits);
+            updateToolbar(previewEl);
+            var n = getSelected(previewEl).length;
+            var action = changed.removed ? ('取消选中 ' + changed.removed + ' 张') :
+                                           ('新增选中 ' + changed.added + ' 张');
+            showHint(li, action + '，当前 ' + n + ' 张待删除（点「确认删除」执行）');
         }
 
         overlay.addEventListener('mousedown', down);
@@ -294,17 +435,20 @@
     function ensureControl(li, previewEl) {
         if (previewEl.querySelector('.nf-exclude-control')) {
             var ctx = contextFor(li);
-            if (ctx) bindPopup(li, ctx.preview);
+            if (ctx) bindPopup(li, previewEl, ctx.preview);
+            updateToolbar(previewEl);
             return;
         }
         var ctrl = document.createElement('div');
         ctrl.className = 'nf-exclude-control';
-        ctrl.style.cssText = 'position:absolute;top:8px;right:50px;z-index:900;';
+        ctrl.style.cssText = 'position:absolute;top:8px;right:50px;z-index:1100;' +
+                            'display:flex;gap:6px;align-items:center;';
+
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn btn-warning btn-sm nf-exclude-box-btn';
-        btn.innerHTML = '<i class="fa fa-object-group"></i> 框选剔除';
-        btn.title = '在地图上拖一个矩形，剔除框内所有照片';
+        btn.innerHTML = '<i class="fa fa-object-group"></i> 框选选择';
+        btn.title = '在地图上拖一个矩形，选中框内所有照片';
         btn.addEventListener('click', function (e) {
             e.preventDefault(); e.stopPropagation();
             if (previewEl._nfBoxActive && previewEl._nfStopBox) {
@@ -313,19 +457,49 @@
             }
             var ctx = contextFor(li);
             if (!ctx) { showHint(li, '无法定位上传状态，请刷新页面后重试'); return; }
-            bindPopup(li, ctx.preview);
+            bindPopup(li, previewEl, ctx.preview);
             startBox(li, previewEl, btn);
         });
+
+        var count = document.createElement('span');
+        count.className = 'nf-exclude-count';
+        count.style.cssText = 'background:rgba(255,255,255,.92);padding:3px 8px;' +
+            'border-radius:3px;font-size:12px;color:#333;';
+
+        var confirm = document.createElement('button');
+        confirm.type = 'button';
+        confirm.className = 'btn btn-danger btn-xs nf-exclude-confirm';
+        confirm.textContent = '确认删除';
+        confirm.disabled = true;
+        confirm.addEventListener('click', function (e) {
+            e.preventDefault(); e.stopPropagation();
+            confirmDelete(li, previewEl);
+        });
+
+        var clear = document.createElement('button');
+        clear.type = 'button';
+        clear.className = 'btn btn-default btn-xs nf-exclude-clear';
+        clear.textContent = '清空';
+        clear.disabled = true;
+        clear.addEventListener('click', function (e) {
+            e.preventDefault(); e.stopPropagation();
+            clearSelection(li, previewEl);
+        });
+
         ctrl.appendChild(btn);
+        ctrl.appendChild(count);
+        ctrl.appendChild(confirm);
+        ctrl.appendChild(clear);
         if (previewEl.style.position !== 'absolute' && previewEl.style.position !== 'relative') {
             previewEl.style.position = 'relative';
         }
         previewEl.appendChild(ctrl);
+        updateToolbar(previewEl);
 
-        // 控件首次出现时立刻绑定 popup，避免用户直接点照片气泡却没有剔除按钮；
+        // 控件首次出现时立刻绑定 popup，避免用户直接点照片气泡却没有选中按钮；
         // 定时 scan 会在组件晚挂载时再次补绑。
         var initialCtx = contextFor(li);
-        if (initialCtx) bindPopup(li, initialCtx.preview);
+        if (initialCtx) bindPopup(li, previewEl, initialCtx.preview);
     }
 
     function scan() {
