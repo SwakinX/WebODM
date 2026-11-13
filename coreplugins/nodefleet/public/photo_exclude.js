@@ -189,12 +189,17 @@
         var count = previewEl.querySelector('.nf-exclude-count');
         var confirm = previewEl.querySelector('.nf-exclude-confirm');
         var clear = previewEl.querySelector('.nf-exclude-clear');
-        if (count) count.textContent = '已选中 ' + n + ' 张';
+        // 只在值真的变了才写 DOM：MutationObserver 监听 body 的 childList，
+        // 无条件改写 textContent 会不断产生 mutation，进而无限触发 scan，
+        // 占满主线程导致「加载处理节点」等回调永远执行不到。
+        var countText = '已选中 ' + n + ' 张';
+        if (count && count.textContent !== countText) count.textContent = countText;
         if (confirm) {
-            confirm.disabled = n === 0;
-            confirm.textContent = n ? '确认删除 (' + n + ')' : '确认删除';
+            var label = n ? '确认删除 (' + n + ')' : '确认删除';
+            if (confirm.textContent !== label) confirm.textContent = label;
+            if (confirm.disabled !== (n === 0)) confirm.disabled = n === 0;
         }
-        if (clear) clear.disabled = n === 0;
+        if (clear && clear.disabled !== (n === 0)) clear.disabled = n === 0;
     }
 
     function redrawPath(mp) {
@@ -515,7 +520,14 @@
     function start() {
         scan();
         if (typeof MutationObserver !== 'undefined' && document.body) {
-            var mo = new MutationObserver(function () { scan(); });
+            var scheduled = false;
+            var mo = new MutationObserver(function () {
+                // 节流：DOM 变化密集时最多每 250ms 扫描一次，
+                // 避免 mutation -> scan -> 写 DOM -> mutation 的循环
+                if (scheduled) return;
+                scheduled = true;
+                setTimeout(function () { scheduled = false; scan(); }, 250);
+            });
             mo.observe(document.body, { childList: true, subtree: true });
         }
         setInterval(scan, 2000);

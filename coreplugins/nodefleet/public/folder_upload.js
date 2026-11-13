@@ -134,7 +134,12 @@
     function start() {
         scan();
         if (typeof MutationObserver !== 'undefined' && document.body) {
-            var mo = new MutationObserver(function () { scan(); });
+            var scheduled = false;
+            var mo = new MutationObserver(function () {
+                if (scheduled) return;
+                scheduled = true;
+                setTimeout(function () { scheduled = false; scan(); }, 250);
+            });
             mo.observe(document.body, { childList: true, subtree: true });
         }
         setInterval(scan, 3000);   // React 重建卡片后的兜底
