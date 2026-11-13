@@ -181,11 +181,14 @@ class Plugin(PluginBase):
 
     def include_js_files(self):
         # 用文件 mtime 作版本号：脚本一改，浏览器缓存自动失效
-        try:
-            version = int(os.path.getmtime(self.get_path('public', 'folder_upload.js')))
-        except OSError:
-            version = 0
-        return ['folder_upload.js?v={}'.format(version)]
+        result = []
+        for name in ('folder_upload.js', 'photo_exclude.js'):
+            try:
+                version = int(os.path.getmtime(self.get_path('public', name)))
+            except OSError:
+                version = 0
+            result.append('{}?v={}'.format(name, version))
+        return result
 
     def cluster_cfg(self):
         """ClusterODX admin web 地址与密码（存 GlobalDataStore，服务器侧）。"""
