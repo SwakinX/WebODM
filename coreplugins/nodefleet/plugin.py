@@ -179,6 +179,14 @@ def sync_cluster_locks():
 
 class Plugin(PluginBase):
 
+    def include_js_files(self):
+        # 用文件 mtime 作版本号：脚本一改，浏览器缓存自动失效
+        try:
+            version = int(os.path.getmtime(self.get_path('public', 'folder_upload.js')))
+        except OSError:
+            version = 0
+        return ['folder_upload.js?v={}'.format(version)]
+
     def cluster_cfg(self):
         """ClusterODX admin web 地址与密码（存 GlobalDataStore，服务器侧）。"""
         store = self.get_global_data_store()
