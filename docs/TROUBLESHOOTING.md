@@ -88,6 +88,17 @@
 - `manage.py check` 通过，Django 2.2.27、waitress 可用
 - 5432 不在系统 TCP 排除端口区间内
 
+### H. 处理节点 / split-merge 任务相关
+
+- H1 任务失败显示 `Cannot process dataset`，节点日志有 `[WinError 32] 另一个程序正在使用此文件`，且指向 `*_all.zip`：**不是影像数据问题，也不是内存不足**。`python39\Lib\site-packages\pyodm\api.py` 的 `Task.download_assets()` 在 `with zipfile.ZipFile(zip_path,"r")` 块内 `os.remove(zip_path)`；Windows 下 CPython 打开文件时无 `FILE_SHARE_DELETE`，句柄未关则删除必失败。`extractall()` 已成功，但异常被 LRE 判定为子任务失败，进而删掉远端成果、回退本地全量重跑。
+  - 处置：把 `os.remove` 移到 `with` 外并 `try: os.remove(...) except OSError: pass`。NodeODX 发行包 `odx\venv\Lib\site-packages\pyodm\api.py` 有相同副本，必须一起改；上游 PyODM master 未修，升级依赖无效。WebODM 侧 pyodm 在 celery/web 常驻进程，改完需重启服务；节点侧 ODX 引擎每任务 spawn 新进程，新任务即生效。
+  - 验收：`LRE: Downloading assets for` 次数 == `LRE: Downloaded and extracted assets for` 次数，无残留 `*_all.zip`。
+- H2 子任务重建失败报 `renderdem: Error: No points` / `PDAL: Cannot determine reader for input file: D:\Program`：先查 `task.py` / 节点日志里的安装路径。含空格时 PDAL 命令行没加引号，`D:\Program Files\...` 被截成 `D:\Program`，地面点分类失败；兜底的 OpenPointClass 又需从 GitHub 下模型，内网不可达且异常处理有 `name 'model_url' is not defined`。只影响 `dtm=true` 的任务。
+  - 处置：临时去掉 `dtm` 只留 `dsm`；根治需把节点迁到无空格目录（或建 junction 并以无空格路径启动）。注意 `dtm` 与 H1 是两个独立问题，修好 H1 不会让 `dtm` 任务变成功。
+- H3 对集群任务点 WebODM 的「Restart」后，任务退化成单机全量重跑：ClusterODX 只在 `/task/new` 的 `augmentTaskOptions()` 注入 `sm-cluster`，`/task/restart` 直接转发不重写 options，而 WebODM 库里的 options 本就不含该项。重启后节点侧 `sm_cluster: None` → `splitmerge.py` 走 `local_workflow=True`，全部子模型压在单台节点。
+  - 处置：重跑集群任务时显式补回 `sm-cluster: http://<cluster>:3000/`（该选项在 `/options` 可编辑列表内），或新建任务。`rerun-from` 只决定单阶段是否重跑，不跳过阶段，Restart 不等于续跑。
+- H4 任务长时间停在「正在处理节点」不失败也不推进：`NodeConnectionError` 在 `app/models/task.py` 只记 warning「next tick 再试」。节点永久离线时任务会无限期停在 RUNNING。ClusterODX 的路由一旦 `routetable.add(uuid,node)` 就固定，节点离线不会触发重派。
+
 ## 4. 修复落地文件
 
 - `scripts/start.ps1`：PG 启动去 `-Wait`、端口末行规范化、已运行实例端口自愈、失败自动重试与日志输出、`Test-HttpOk` / `Test-ServicePid` / `Test-PgOwnPostmaster`、残留进程守卫、健康检查改造
