@@ -817,7 +817,23 @@ class Task(models.Model):
 
                         need_to_reprocess = False
 
-                        if uuid_still_exists:
+                        # ClusterODX injects "sm-cluster" only in /task/new
+                        # (augmentTaskOptions) and never writes it back to WebODM.
+                        # /task/restart is forwarded verbatim, so restarting a
+                        # split-merge task silently loses the cluster address,
+                        # degrades into a single-node local split-merge, and
+                        # reuses the stale/partial submodels directory left by
+                        # the previous failed run. Force a fresh submission:
+                        # clearing the uuid makes the scheduler re-upload the
+                        # images and go through /task/new on the next tick.
+                        opts = self.options if isinstance(self.options, list) else []
+                        option_names = {o.get('name') for o in opts if isinstance(o, dict)}
+                        if 'split' in option_names and 'sm-cluster' not in option_names:
+                            logger.warning("{} is a cluster split-merge task; "
+                                           "restart would lose sm-cluster, reprocessing as a new task".format(self))
+                            need_to_reprocess = True
+
+                        if uuid_still_exists and not need_to_reprocess:
                             # Good to go
                             try:
                                 self.processing_node.restart_task(self.uuid, self.options)
@@ -825,7 +841,7 @@ class Task(models.Model):
                                 # Something went wrong
                                 logger.warning("Could not restart {}, will start a new one".format(self))
                                 need_to_reprocess = True
-                        else:
+                        elif not uuid_still_exists:
                             need_to_reprocess = True
 
                         if need_to_reprocess:

@@ -78,6 +78,23 @@ app.conf.beat_schedule = {
     },
 }
 
+# Recycle Django DB connections around every celery task.
+# Workers use eventlet greenlets which otherwise keep PostgreSQL connections
+# idle indefinitely; production hit 70+ idle connections against
+# max_connections=100, making process_pending_tasks / update_nodes_info fail
+# with django.db.utils.OperationalError and stalling the scheduler.
+from celery.signals import task_prerun, task_postrun
+
+@task_prerun.connect
+def close_db_connections_before_task(**kwargs):
+    from django.db import close_old_connections
+    close_old_connections()
+
+@task_postrun.connect
+def close_db_connections_after_task(**kwargs):
+    from django.db import close_old_connections
+    close_old_connections()
+
 # Mock classes for handling async results during testing
 class MockAsyncResult:
     def __init__(self, celery_task_id, result = None):
