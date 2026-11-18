@@ -141,6 +141,34 @@ a:focus{
             opacity: 0.9;
         }
     }
+
+    .dropdown-user > li > a{
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .dropdown-user > li:last-child > a{
+        padding-bottom: 6px;
+    }
+
+    .dropdown-user .user-profile div.info-item{
+        padding-top: 5px;
+        padding-bottom: 1px;
+    }
+
+    .language-select{
+        padding: 3px 8px;
+        display: flex;
+        align-items: center;
+
+        select{
+            flex: 1;
+            margin-left: 4px;
+            height: 27px;
+            padding: 2px 6px;
+            line-height: 1.4;
+        }
+    }
 }
 
 ul#side-menu.nav{

@@ -846,18 +846,21 @@ class TestApiTask(BootTransactionTestCase):
             res = client.get("/api/projects/{}/tasks/{}/thumbnail?size=64".format(project.id, task.id))
             self.assertEqual(res.status_code, status.HTTP_200_OK)
 
-            # Can access hillshade, formulas, bands, rescale, color_map
+            # Can access hillshade, formulas, bands, rescale, color_map, display
             params = [
                 ("dsm", "color_map=jet&hillshade=3&rescale=150,170", status.HTTP_200_OK),
                 ("dsm", "color_map=jet&hillshade=0&rescale=150,170", status.HTTP_200_OK),
                 ("dsm", "color_map=invalid&rescale=150,170", status.HTTP_400_BAD_REQUEST),
                 ("dsm", "color_map=jet&rescale=invalid", status.HTTP_400_BAD_REQUEST),
                 ("dsm", "color_map=jet&rescale=150,170&hillshade=invalid", status.HTTP_400_BAD_REQUEST),
+                ("dsm", "color_map=viridis_q&rescale=5,85.5&display=slope", status.HTTP_200_OK),
+                ("dsm", "color_map=grayscale_q&display=slope", status.HTTP_200_OK),
 
                 ("dtm", "hillshade=3", status.HTTP_200_OK),
                 ("dtm", "hillshade=99999999999999999999999999999999999", status.HTTP_200_OK),
                 ("dtm", "hillshade=-9999999999999999999999999999999999", status.HTTP_200_OK),
                 ("dtm", "hillshade=0", status.HTTP_200_OK),
+                ("dtm", "color_map=grayscale_q&display=slope", status.HTTP_200_OK),
 
                 ("orthophoto", "hillshade=3", status.HTTP_400_BAD_REQUEST),
                 
@@ -1595,6 +1598,33 @@ class TestApiTask(BootTransactionTestCase):
             self.assertEqual(task.upload_progress, 1.0)
 
             image2.close()
+
+    def test_task_chunked_upload_retry(self):
+        user = User.objects.get(username="testuser")
+        project = Project.objects.create(name="User Test Project", owner=user)
+        task = Task.objects.create(project=project, name="Retry", partial=True)
+
+        client = APIClient()
+        client.login(username="testuser", password="test1234")
+
+        payload = b"a chunked upload that is retried"
+        chunks = [payload[0:8], payload[8:16], payload[16:]]
+
+        # The second chunk is sent twice, as when a response is lost after the chunk was written
+        for i in [0, 1, 1, 2]:
+            buf = io.BytesIO(chunks[i])
+            buf.name = "retry.jpg"
+            res = client.post("/api/projects/{}/tasks/{}/upload/".format(project.id, task.id), {
+                'images': [buf],
+                'dzuuid': 'test-chunk-retry',
+                'dzchunkindex': i,
+                'dztotalchunkcount': len(chunks),
+                'dzchunkbyteoffset': sum(len(c) for c in chunks[:i])
+            }, format="multipart")
+            self.assertEqual(res.status_code, status.HTTP_200_OK)
+
+        with open(task.get_image_path("retry.jpg"), 'rb') as f:
+            self.assertEqual(f.read(), payload)
 
     def test_task_list(self):
         user = User.objects.get(username="testuser")

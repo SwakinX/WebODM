@@ -21,6 +21,7 @@ from app.plugins import get_plugin_by_name
 from app.plugins import sync_plugin_db, get_plugins_persistent_path
 from app.plugins.data_store import InvalidDataStoreValue
 from app.plugins.pyutils import parse_requirements, compute_file_md5, requirements_installed
+from app.plugins.functions import build_plugins
 from .classes import BootTestCase
 
 
@@ -84,8 +85,8 @@ class TestPlugins(BootTestCase):
         res = client.get('/dashboard/')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
 
-        self.assertContains(res, "<link href='/plugins/test/test.css' rel='stylesheet' type='text/css'>", html=True)
-        self.assertContains(res, "<script src='/plugins/test/test.js'></script>", html=True)
+        self.assertContains(res, "<link href='/plugins/test/test.css?v=0.1.0' rel='stylesheet' type='text/css'>", html=True)
+        self.assertContains(res, "<script src='/plugins/test/test.js?v=0.1.0'></script>", html=True)
 
         # And our menu entry
         self.assertContains(res, '<li><a href="/plugins/test/menu_url/"><i class="test-icon"></i> Test</a></li>', html=True)
@@ -154,6 +155,28 @@ class TestPlugins(BootTestCase):
         # Current plugin test
         self.assertEqual(test_plugin.get_current_plugin_test(), test_plugin)
 
+
+    def test_plugin_locale(self):
+        mo_file = os.path.join(settings.BASE_DIR, 'coreplugins', 'test', 'locale', 'it', 'LC_MESSAGES', 'django.mo')
+        if os.path.exists(mo_file):
+            os.remove(mo_file)
+
+        build_plugins()
+
+        # .mo files are built
+        self.assertTrue(os.path.exists(mo_file))
+
+        enable_plugin("test")
+        client = Client()
+
+        # Check default locale
+        res = client.get('/plugins/test/app_mountpoint/')
+        self.assertContains(res, "Hello world!")
+
+        # Translation also works
+        res = client.get('/plugins/test/app_mountpoint/', HTTP_ACCEPT_LANGUAGE='it')
+        self.assertContains(res, "Ciao mondo!")
+        self.assertNotContains(res, "Hello world!")
 
     def test_plugin_datastore(self):
         enable_plugin("test")
@@ -229,7 +252,7 @@ class TestPlugins(BootTestCase):
         # Test plugin is enabled
         res = c.get('/admin/app/plugin/')
         self.assertContains(res, '<a class="button" href="#" disabled>Enable</a>')
-        self.assertContains(res, "<script src='/plugins/test/test.js'></script>")
+        self.assertContains(res, "<script src='/plugins/test/test.js?v=0.1.0'></script>")
 
         self.assertContains(res, 'data-can-build="true"')
         self.assertContains(res, 'data-webodm-version="{}"'.format(settings.VERSION))
@@ -244,7 +267,7 @@ class TestPlugins(BootTestCase):
 
         # Test plugin has been disabled
         self.assertContains(res, '<a class="button" href="#" disabled>Disable</a>')
-        self.assertNotContains(res, "<script src='/plugins/test/test.js'></script>")
+        self.assertNotContains(res, "<script src='/plugins/test/test.js?v=0.1.0'></script>")
 
         # Re-enable
         res = c.get('/admin/app/plugin/test/enable/', follow=True)
