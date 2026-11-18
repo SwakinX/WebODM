@@ -124,6 +124,46 @@ def find_gdalwarp(explicit=None):
     raise RuntimeError("gdalwarp not found; set CGCS2000_GDALWARP in settings")
 
 
+def find_gdaladdo(gdalwarp_path=None):
+    """gdaladdo 与 gdalwarp 同目录。找不到返回 None——金字塔是可选步骤，不该让导出失败。"""
+    tool = find_gdalwarp(gdalwarp_path)
+    if not tool:
+        return None
+    base = os.path.dirname(os.path.abspath(tool))
+    for name in ("gdaladdo.exe", "gdaladdo"):
+        candidate = os.path.join(base, name)
+        if os.path.isfile(candidate):
+            return candidate
+    return None
+
+
+def build_overviews(path, gdalwarp=None, levels=(2, 4, 8, 16, 32)):
+    """为正射影像（DOM）建内部金字塔。
+
+    大图在 QGIS/ArcGIS 里缩放时，没有金字塔会逐像素重采样，几 GB 的 DOM 卡到不能用。
+    这里用 average 算法建 2/4/8/16/32 五级，压缩方式 DEFLATE 与主图一致。
+    只对 orthophoto 调用；DSM/DTM 是等值面数据，不需要。
+    """
+    tool = find_gdaladdo(gdalwarp)
+    if not tool:
+        return {"status": "skipped", "reason": "gdaladdo not found"}
+    cmd = [tool, "-r", "average",
+           "--config", "COMPRESS_OVERVIEW", "DEFLATE",
+           "--config", "GDAL_TIFF_OVR_BLOCKSIZE", "256",
+           path] + [str(x) for x in levels]
+    try:
+        proc = subprocess.run(cmd, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, universal_newlines=True,
+                              errors="replace", timeout=7200,
+                              env=gdalwarp_env(tool))
+    except Exception as exc:
+        return {"status": "failed", "error": str(exc)}
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or "gdaladdo failed").strip()
+        return {"status": "failed", "error": detail[-500:]}
+    return {"status": "built", "levels": list(levels)}
+
+
 def raster_info(path):
     """Read CRS, centre longitude and nodata. No Django dependency."""
     ensure_proj_env()
@@ -240,6 +280,11 @@ def export_asset_dir(asset_dir, project_name, task_name, out_root,
                              gdalwarp=gdalwarp)
         result["file"] = filename
         result["source"] = src
+        # 只有 DOM 需要金字塔：等值面（DSM/DTM）按块读取，建了纯属浪费空间
+        if filename == "orthophoto.tif" and result.get("status") == "converted":
+            dst = os.path.join(dest_dir, filename)
+            if os.path.isfile(dst):
+                result["pyramid"] = build_overviews(dst, gdalwarp=gdalwarp)
         results.append(result)
 
     metadata = {

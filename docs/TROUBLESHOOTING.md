@@ -98,6 +98,9 @@
 - H3 对集群任务点 WebODM 的「Restart」后，任务退化成单机全量重跑：ClusterODX 只在 `/task/new` 的 `augmentTaskOptions()` 注入 `sm-cluster`，`/task/restart` 直接转发不重写 options，而 WebODM 库里的 options 本就不含该项。重启后节点侧 `sm_cluster: None` → `splitmerge.py` 走 `local_workflow=True`，全部子模型压在单台节点。
   - 处置：重跑集群任务时显式补回 `sm-cluster: http://<cluster>:3000/`（该选项在 `/options` 可编辑列表内），或新建任务。`rerun-from` 只决定单阶段是否重跑，不跳过阶段，Restart 不等于续跑。
 - H4 任务长时间停在「正在处理节点」不失败也不推进：`NodeConnectionError` 在 `app/models/task.py` 只记 warning「next tick 再试」。节点永久离线时任务会无限期停在 RUNNING。ClusterODX 的路由一旦 `routetable.add(uuid,node)` 就固定，节点离线不会触发重派。
+- H5 子任务失败、父任务报 `Cannot process dataset`，节点侧 `error.log` 里能同时看到 `FileNotFoundError: ... DJI_xxx_V_.JPG.exif` 和 `RuntimeError: Can't read tracks manager file: ...\opensfm\tracks.csv`：split 阶段把照片复制进 `submodels/submodel_XXXX/images/` 时文件名被插入了一个下划线（`_V.JPG` → `_V_.JPG`），OpenSfM 写 exif 用改写后的名字、特征提取按原始名字读，对不上 → `tracks.csv` 没生成 → `opensfm reconstruct` 失败 → 子任务抛 `TaskFailedError`（该异常被有意排除在重试外）→ 父任务终止。与影像重叠、匹配质量无关。
+  - 取证：只看父任务 console 只能看到 `Can't read tracks manager file` 这层表象，必须打开 `<odx data>\<任务uuid>\submodels\submodel_XXXX\error.log` 搜 `No such file`，确认 `.JPG` 与 `_.JPG` 的不一致。
+  - 处置：偶发的一次原样重跑即可通过；同一张图反复出现时降低 `split`（如 600 → 400）以减少子模型数量与并发复制冲突，或把该照片改名后重新上传。完整链路见 `NodeODX/docs/TROUBLESHOOTING.md`。
 
 ## 4. 修复落地文件
 

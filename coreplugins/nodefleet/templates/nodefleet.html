@@ -11,7 +11,6 @@
         </div>
         <div class="nf-header-actions">
             <span class="nf-probe" id="probeHint" style="display:none;"><i class="fa fa-circle-notch fa-spin"></i> 可用性检测中…</span>
-            <span id="clusterInline"></span>
             <span class="nf-updated" id="lastUpdated"></span>
             {% if can_manage %}
             <button class="btn btn-default btn-sm" id="rulesBtn"><i class="fa fa-clock-o"></i> 派发规则</button>
@@ -23,7 +22,8 @@
 
     <div class="nf-stats" id="statsRow"></div>
 
-    <div id="clusterPanel"></div>
+    <!-- 集群状态独立一行：连接信息 + 管理面板 / 配置 / 同步入口（成员明细已并入下方节点列表） -->
+    <div id="clusterBar"></div>
 
     <!-- 「添加节点」改为页头按钮 + 右侧抽屉（见下方 addDrawer），页面不再常驻该面板 -->
 
@@ -221,6 +221,33 @@
     .nf-rule-item { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; border: 1px solid #e5e8ec; border-radius: 5px; padding: 8px 10px; margin-bottom: 8px; font-size: 12px; }
     .nf-rule-item.off { opacity: .55; }
     .nf-rule-ops { white-space: nowrap; }
+
+    /* 节点列表（替代原卡片布局） */
+    .nf-table-wrap { background: #fff; border: 1px solid #e5e8ec; border-radius: 6px; overflow: hidden; }
+    .nf-nodes-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .nf-nodes-table th { background: #f7f9fb; color: #8a949e; font-weight: 500; font-size: 12px; text-align: left; padding: 9px 12px; border-bottom: 1px solid #eef1f4; white-space: nowrap; }
+    .nf-nodes-table td { padding: 9px 12px; border-bottom: 1px solid #f3f6f8; vertical-align: middle; color: #3d4852; }
+    .nf-nodes-table tbody tr:last-child td { border-bottom: none; }
+    .nf-nodes-table tbody tr:hover { background: #fafcfd; }
+    .nf-nodes-table tbody tr.off { background: #fafbfc; }
+    .nf-nodes-table tbody tr.off td { color: #9aa4ae; }
+    .nf-node-name { font-weight: 600; color: #2c3e50; }
+    .nf-node-name .btn { margin-left: 6px; }
+    .nf-cell-sub { color: #9aa4ae; font-size: 12px; margin-top: 2px; }
+    .nf-memcell { min-width: 132px; }
+    .nf-memcell .nf-membar { max-width: 120px; margin-bottom: 3px; }
+    .nf-memcell span { font-size: 12px; color: #8a949e; }
+    .nf-ops { white-space: nowrap; text-align: right; }
+    .nf-ops .btn { margin-left: 4px; }
+    .nf-ops .btn:first-child { margin-left: 0; }
+    .nf-row-err { color: #d9534f; font-size: 12px; margin-top: 4px; }
+
+    /* 集群状态行 */
+    .nf-clusterbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff; border: 1px solid #e5e8ec; border-radius: 6px; padding: 9px 14px; margin-bottom: 14px; font-size: 13px; }
+    .nf-clusterbar-text { color: #8a949e; font-size: 12px; }
+    .nf-clusterbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .nf-clusterbar-actions .btn { margin: 0; }
+    .nf-clusterbar-cfg { flex-basis: 100%; border-top: 1px dashed #e3e8ee; padding-top: 10px; margin-top: 2px; }
 </style>
 
 <script>
@@ -297,13 +324,15 @@
             }).join('');
     }
 
-    /* ---------- 节点卡片 ---------- */
+    /* ---------- 节点列表 ---------- */
     function memCell(n) {
-        if (n.totalMemory == null || n.availableMemory == null) return '<span class="k">内存</span>' + (state.probing ? '检测中…' : '-');
+        if (n.totalMemory == null || n.availableMemory == null) {
+            return '<span>' + (state.probing ? '检测中…' : '-') + '</span>';
+        }
         var used = n.totalMemory - n.availableMemory;
         var pct = Math.round(used / n.totalMemory * 100);
-        return '<span class="k">内存 ' + pct + '%</span><div class="nf-membar"><div class="nf-memfill' + (pct >= 90 ? ' hot' : '') + '" style="width:' + pct + '%"></div></div>' +
-            fmtGB(used) + ' / ' + fmtGB(n.totalMemory);
+        return '<div class="nf-memcell"><div class="nf-membar"><div class="nf-memfill' + (pct >= 90 ? ' hot' : '') + '" style="width:' + pct + '%"></div></div>' +
+            '<span>' + pct + '% · ' + fmtGB(used) + ' / ' + fmtGB(n.totalMemory) + '</span></div>';
     }
 
     function renderNodes() {
@@ -315,12 +344,24 @@
             return;
         }
         rows = rows.slice().sort(function (a, b) {
-            return (b.online - a.online) || a.label.localeCompare(b.label);
+            return (b.online - a.online) || String(a.label || '').localeCompare(String(b.label || ''));
         });
         var members = clusterMembers();
         var blocked = {};
         (state.blocked || []).forEach(function (id) { blocked[id] = true; });
-        wrap.innerHTML = '<div class="row" style="margin:0 -6px;">' + rows.map(function (n) {
+
+        var head = '<thead><tr>' +
+            '<th style="width:76px;">状态</th>' +
+            '<th>节点名称</th>' +
+            '<th style="width:200px;">地址 / 引擎</th>' +
+            '<th style="width:76px;">队列/并行</th>' +
+            '<th style="width:54px;">CPU</th>' +
+            '<th style="width:176px;">内存</th>' +
+            '<th style="width:74px;">图片上限</th>' +
+            '<th class="nf-ops">操作</th>' +
+            '</tr></thead>';
+
+        var body = rows.map(function (n) {
             var engine = esc(n.engineVersion ? n.engine + ' ' + n.engineVersion : (n.engine || '-'));
             var member = members[n.hostname + ':' + n.port] || members[esc(n.hostname + ':' + n.port)];
             // 统一为一种状态：WebODM 规则/手动暂停、ClusterODX 锁定都显示为「暂停派发」
@@ -329,32 +370,29 @@
             var badges = '';
             if (member) badges += ' ' + chip('集群', 'nf-online');
             if (paused) badges += ' ' + chip('暂停派发', 'nf-queued');
-            // 重命名按钮放进 nf-title span、紧跟名称：位置不随徽章数量漂移；
-            // 进入编辑态时 rename() 会整体替换这个 span，按钮自动消失。
-            var title = '<div class="nf-card-head"><span class="nf-card-title">' + chip(n.online ? '在线' : '离线', n.online ? 'nf-online' : 'nf-offline') +
-                ' <span id="nf-title-' + n.id + '">' + esc(n.label) +
-                (state.canManage && state.editLabel !== n.id ? '<button class="btn btn-default btn-xs" title="重命名（直接编辑名称）" onclick="NodeFleet.rename(' + n.id + ')" style="margin-left:6px;"><i class="fa fa-pen"></i></button>' : '') +
-                '</span>' + badges +
-                '</span><span>' +
-                (state.canManage ? '<button class="btn btn-default btn-xs" title="打开该节点的原始管理面板" onclick="NodeFleet.openConsole(' + n.id + ')"><i class="fa fa-external-link-alt"></i> 节点面板</button>' : '') +
-                '</span></div>';
-            var meta = '<div class="nf-card-meta">' + esc(n.hostname + ':' + n.port) + ' · ' + engine + '</div>';
-            var grid = '<div class="nf-grid">' +
-                '<div><span class="k">队列 / 并行</span>' + n.queueCount + ' / ' + (n.maxParallelTasks != null ? n.maxParallelTasks : '-') + '</div>' +
-                '<div><span class="k">CPU 核心</span>' + (n.cpuCores != null ? n.cpuCores : '-') + '</div>' +
-                '<div style="grid-column: span 2;">' + memCell(n) + '</div>' +
-                '<div><span class="k">图片上限</span>' + (n.maxImages != null ? n.maxImages : '不限') + '</div>' +
-                '</div>';
-            var err = n.error ? '<div class="nf-err"><i class="fa fa-exclamation-triangle"></i> ' + esc(n.error) + '</div>' : '';
-            var ops = '<div class="nf-card-actions">' +
-                '<button class="btn btn-primary btn-xs" onclick="NodeFleet.toggleTasks(' + n.id + ')"><i class="fa fa-tasks"></i> 任务管理</button>' +
-                '<button class="btn btn-warning btn-xs" onclick="NodeFleet.probeNode(' + n.id + ', this)"><i class="fa fa-sync"></i> 检测</button>' +
-                (state.canManage ? '<button class="btn btn-default btn-xs" title="手动暂停优先级最高，不受时段规则影响；恢复后若规则仍在生效，节点会继续暂停" onclick="NodeFleet.togglePause(' + n.id + ',' + (manualPaused ? '0' : '1') + ')"><i class="fa ' + (manualPaused ? 'fa-play' : 'fa-pause') + '"></i> ' + (manualPaused ? '恢复派发' : '暂停派发') + '</button>' : '') +
-                (state.canManage ? '<button class="btn btn-danger btn-xs" onclick="NodeFleet.delNode(' + n.id + ')"><i class="fa fa-trash"></i> 删除节点</button>' : '') +
-                '</div>';
-            return '<div class="col-lg-4 col-md-6 col-sm-12" style="padding: 0 6px;"><div class="nf-card ' + (n.online ? 'on' : 'off') + '" id="nf-node-' + n.id + '">' +
-                title + meta + grid + err + ops + '</div></div>';
-        }).join('') + '</div>';
+            // 重命名按钮放在名称 span 内：进入编辑态时 rename() 整体替换该 span，按钮自动消失
+            var name = '<span class="nf-node-name" id="nf-title-' + n.id + '">' + esc(n.label) +
+                (state.canManage && state.editLabel !== n.id ? '<button class="btn btn-default btn-xs" title="重命名（直接编辑名称）" onclick="NodeFleet.rename(' + n.id + ')"><i class="fa fa-pen"></i></button>' : '') +
+                '</span>' + badges;
+            var err = n.error ? '<div class="nf-row-err"><i class="fa fa-exclamation-triangle"></i> ' + esc(n.error) + '</div>' : '';
+            var ops = '<button class="btn btn-primary btn-xs" title="任务管理" onclick="NodeFleet.toggleTasks(' + n.id + ')"><i class="fa fa-tasks"></i></button>' +
+                '<button class="btn btn-warning btn-xs" title="检测资源状态" onclick="NodeFleet.probeNode(' + n.id + ', this)"><i class="fa fa-sync"></i></button>' +
+                (state.canManage ? '<button class="btn btn-default btn-xs" title="手动暂停/恢复派发（优先级最高，不受时段规则影响）" onclick="NodeFleet.togglePause(' + n.id + ',' + (manualPaused ? '0' : '1') + ')"><i class="fa ' + (manualPaused ? 'fa-play' : 'fa-pause') + '"></i></button>' : '') +
+                (state.canManage ? '<button class="btn btn-default btn-xs" title="打开该节点的原始管理面板" onclick="NodeFleet.openConsole(' + n.id + ')"><i class="fa fa-external-link-alt"></i></button>' : '') +
+                (state.canManage ? '<button class="btn btn-danger btn-xs" title="删除节点" onclick="NodeFleet.delNode(' + n.id + ')"><i class="fa fa-trash"></i></button>' : '');
+            return '<tr class="' + (n.online ? '' : 'off') + '">' +
+                '<td>' + chip(n.online ? '在线' : '离线', n.online ? 'nf-online' : 'nf-offline') + '</td>' +
+                '<td>' + name + err + '</td>' +
+                '<td>' + esc(n.hostname + ':' + n.port) + '<div class="nf-cell-sub">' + engine + '</div></td>' +
+                '<td>' + n.queueCount + ' / ' + (n.maxParallelTasks != null ? n.maxParallelTasks : '-') + '</td>' +
+                '<td>' + (n.cpuCores != null ? n.cpuCores : '-') + '</td>' +
+                '<td>' + memCell(n) + '</td>' +
+                '<td>' + (n.maxImages != null ? n.maxImages : '不限') + '</td>' +
+                '<td class="nf-ops">' + ops + '</td>' +
+                '</tr>';
+        }).join('');
+
+        wrap.innerHTML = '<div class="nf-table-wrap"><table class="nf-nodes-table">' + head + '<tbody>' + body + '</tbody></table></div>';
     }
 
     function renderAll() {
@@ -401,6 +439,18 @@
         });
     }
 
+    // 在线状态只认探测结果：DB 的 is_online() 是「5 分钟内有过心跳」，节点刚断线时
+    // 仍返回 true，一旦被非探测响应覆盖，就会出现「已经离线又变回在线」。
+    function mergeLiveOnline(rows) {
+        var byId = {};
+        (state.nodes || []).forEach(function (n) { if (n && n.id != null) byId[n.id] = n; });
+        return rows.map(function (n) {
+            var old = byId[n.id];
+            if (old && typeof old.online === 'boolean') n.online = old.online;
+            return n;
+        });
+    }
+
     /* ---------- 加载：秒开 + 探测 ---------- */
     function loadNodes(probe, pk) {
         var url = 'api/nodes' + (probe ? '?probe=1' + (pk ? '&pk=' + pk : '') : '');
@@ -421,8 +471,8 @@
                     if (c) { c.nodes = state.nodes; saveCache(c.nodes); }
                 } catch (e) { }
             } else {
-                // 非探测响应补齐缓存详情，避免刷新 / 30 秒轮询把节点详情清空
-                state.nodes = probe ? j.nodes : mergeCachedDetails(j.nodes);
+                // 非探测响应补齐缓存详情，并保留上一次探测到的在线状态
+                state.nodes = probe ? j.nodes : mergeLiveOnline(mergeCachedDetails(j.nodes));
                 state.canManage = j.canManage;
                 if (probe) saveCache(j.nodes);   // 只缓存探测到的完整数据
             }
@@ -479,73 +529,48 @@
     function clusterAdminButton(url) {
         var u = clusterAdminUrl(url);
         if (!u) return '';
-        // 链接在可点击的面板头内，阻止冒泡，避免点链接误触折叠
-        return ' <a class="btn btn-default btn-xs" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer" ' +
-            'title="打开 ClusterODX 原始管理面板" onclick="event.stopPropagation()" style="margin-left:10px;">' +
-            '<i class="fa fa-external-link-alt"></i> 管理面板</a>';
-    }
-
-    function toggleCluster(ev) {
-        // 折叠按钮位于可点击的面板头内，阻止冒泡，避免一次点击切换两次
-        if (ev && ev.stopPropagation) ev.stopPropagation();
-        state.clusterCollapsed = !state.clusterCollapsed;
-        renderCluster();
+        return '<a class="btn btn-default btn-sm" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer" ' +
+            'title="打开 ClusterODX 原始管理面板"><i class="fa fa-external-link-alt"></i> 管理面板</a>';
     }
 
     function renderCluster() {
-        var el = document.getElementById('clusterPanel');
-        if (!el) return;
         var c = state.cluster;
-        if (!c || (!c.configured && !state.canManage)) { el.innerHTML = ''; return; }
-        var head, body = '';
+        var el = document.getElementById('clusterBar');
+        if (!el) return;
+        if (!c) { el.innerHTML = ''; return; }
+
+        var out = '';
         if (!c.configured) {
-            head = chip('未配置', 'nf-canceled') + ' <b>ClusterODX 集群</b><span class="nf-hint" style="margin-left:8px;">配置后，新添加的节点自动注册进集群（负载均衡 + split-merge 大任务切分）</span>';
-            if (state.canManage) body = settingsForm(c.url);
-        } else if (c.reachable) {
-            head = chip('已连接', 'nf-online') + ' <b>ClusterODX 集群</b>' +
-                '<span class="nf-hint" style="margin-left:8px;">' +
-                (c.info && c.info.version ? 'v' + esc(c.info.version) + ' · ' : '') +
-                (c.nodes || []).length + ' 个成员</span>' + clusterAdminButton(c.url);
-            var rows = (c.nodes || []).map(function (n) {
-                return '<tr><td>' + esc(n.name) + '</td><td>' + chip(n.online ? '在线' : '离线', n.online ? 'nf-online' : 'nf-offline') + '</td><td>' +
-                    n.queue + ' / ' + (n.maxParallel != null ? n.maxParallel : '-') + '</td><td>' + esc(n.version || '-') + '</td><td>' +
-                    (n.locked ? chip('已锁定', 'nf-queued') : (n.autoSpawned ? chip('临时', 'nf-queued') : '')) + '</td></tr>';
-            }).join('');
-            body = (c.nodes || []).length
-                ? '<table class="nf-table"><thead><tr><th>集群成员</th><th>状态</th><th>队列/并行</th><th>版本</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>'
-                : '<div class="nf-hint" style="padding:6px 0;">集群中暂无节点（添加节点时会自动注册，或点下方同步）</div>';
-            if (c.error) body += '<div class="nf-err">成员列表读取失败：' + esc(c.error) + '</div>';
+            out = chip('集群未配置', 'nf-queued') +
+                '<span class="nf-clusterbar-text">配置后，新添加的节点会自动注册进集群（负载均衡 + split-merge 大任务切分）</span>';
             if (state.canManage) {
-                body += '<div style="margin-top:10px;">' +
-                    '<button class="btn btn-default btn-xs" onclick="NodeFleet.clusterSync()"><i class="fa fa-link"></i> 把 WebODM 节点同步进集群</button> ' +
-                    '<button class="btn btn-default btn-xs" onclick="NodeFleet.clusterToggleCfg()"><i class="fa fa-cog"></i> 配置</button></div>';
-                if (state.showCfg) body += '<div style="margin-top:8px;">' + settingsForm(c.url) + '</div>';
+                out += '<div class="nf-clusterbar-actions">' +
+                    '<button class="btn btn-primary btn-sm" onclick="NodeFleet.clusterToggleCfg()"><i class="fa fa-cog"></i> 配置集群</button>' +
+                    '</div>';
             }
         } else {
-            head = chip('不可达', 'nf-failed') + ' <b>ClusterODX 集群</b>' + clusterAdminButton(c.url);
-            body = '<div class="nf-err">' + esc(c.error) + '</div>';
-            if (state.canManage) body += '<div style="margin-top:8px;">' + settingsForm(c.url) + '</div>';
+            var nodes = c.nodes || [];
+            out = (c.reachable ? chip('集群已连接', 'nf-online') : chip('集群不可达', 'nf-failed')) +
+                '<span class="nf-clusterbar-text">ClusterODX' + (c.info && c.info.version ? ' v' + esc(c.info.version) : '') +
+                ' · ' + nodes.length + ' 个成员' + (c.url ? ' · ' + esc(c.url) : '') +
+                (c.reachable && nodes.length
+                    ? ' · 在线 ' + nodes.filter(function (n) { return n.online; }).length +
+                      ' / 锁定 ' + nodes.filter(function (n) { return n.locked; }).length
+                    : '') +
+                (c.error ? ' · ' + esc(c.error) : '') + '</span>' +
+                '<div class="nf-clusterbar-actions">' +
+                clusterAdminButton(c.url) +
+                (state.canManage ? '<button class="btn btn-default btn-sm" onclick="NodeFleet.clusterToggleCfg()"><i class="fa fa-cog"></i> 配置</button>' : '') +
+                (state.canManage ? '<button class="btn btn-primary btn-sm" onclick="NodeFleet.clusterSync()"><i class="fa fa-link"></i> 同步进集群</button>' : '') +
+                '</div>';
         }
-        // 默认折叠：头部始终可见（含状态与成员数摘要），点击头部或箭头展开/收起详情
-        var collapsed = state.clusterCollapsed;
-        var toggleBtn = '<button type="button" class="nf-collapse-btn" title="' +
-            (collapsed ? '展开集群详情' : '收起集群详情') +
-            '" aria-expanded="' + (collapsed ? 'false' : 'true') +
-            '" onclick="NodeFleet.toggleCluster(event)">' +
-            '<i class="fa fa-chevron-right nf-chevron' + (collapsed ? '' : ' open') + '"></i></button>';
-        el.innerHTML = '<div class="nf-panel">' +
-            '<div class="nf-panel-head nf-collapsible' + (collapsed ? ' nf-is-collapsed' : '') +
-            '" onclick="NodeFleet.toggleCluster()">' + toggleBtn + head + '</div>' +
-            '<div class="nf-panel-body' + (collapsed ? ' nf-collapsed' : '') + '">' + body + '</div></div>';
+
+        if (state.showCfg && state.canManage) {
+            out += '<div class="nf-clusterbar-cfg">' + settingsForm(c.url) + '</div>';
+        }
+        el.innerHTML = '<div class="nf-clusterbar">' + out + '</div>';
         var saveBtn = document.getElementById('clusterSaveBtn');
         if (saveBtn) saveBtn.addEventListener('click', NodeFleet.clusterSave);
-        // 添加面板头部的集群状态行（同一入口）
-        var inline = document.getElementById('clusterInline');
-        if (inline) {
-            if (!c.configured) inline.innerHTML = chip('集群未配置', 'nf-queued') + (state.canManage ? ' <a href="javascript:void(0)" class="nf-hint" onclick="NodeFleet.clusterToggleCfg()">去配置</a>' : '');
-            else if (c.reachable) inline.innerHTML = chip('集群已连接 · ' + (c.nodes || []).length + ' 个成员', 'nf-online');
-            else inline.innerHTML = chip('集群不可达', 'nf-failed') + (state.canManage ? ' <a href="javascript:void(0)" class="nf-hint" onclick="NodeFleet.clusterToggleCfg()">去配置</a>' : '');
-        }
     }
 
     /* ---------- 任务抽屉 ---------- */
@@ -1028,14 +1053,18 @@
         },
         clusterToggleCfg: function () {
             state.showCfg = !state.showCfg;
-            // 配置表单在集群面板体内，展开面板后才能看到
-            if (state.showCfg) state.clusterCollapsed = false;
             renderCluster();
         },
     };
 
     /* ---------- 初始化 ---------- */
     document.getElementById('refreshBtn').addEventListener('click', refreshAll);
+
+    // 定时做一次真实探测：DB 的在线状态是「5 分钟内有过心跳」，只靠它看不出节点刚掉线，
+    // 而且页面久开时没有其它入口触发 probe，状态会一直停在打开页面那一刻。
+    setInterval(function () {
+        if (!document.hidden) loadNodes(true);
+    }, 60000);
     var scanBtn = document.getElementById('scanBtn');
     if (scanBtn) scanBtn.addEventListener('click', NodeFleet.scan);
     var mAddBtn = document.getElementById('mAddBtn');

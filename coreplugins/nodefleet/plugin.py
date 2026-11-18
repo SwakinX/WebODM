@@ -189,7 +189,7 @@ class Plugin(PluginBase):
     def include_js_files(self):
         # 用文件 mtime 作版本号：脚本一改，浏览器缓存自动失效
         result = []
-        for name in ('folder_upload.js', 'photo_exclude.js'):
+        for name in ('folder_upload.js', 'photo_exclude.js', 'task_split.js'):
             try:
                 version = int(os.path.getmtime(self.get_path('public', name)))
             except OSError:

@@ -47,6 +47,9 @@ class MapPreview extends React.Component {
   }
 
   componentDidMount() {
+    // 暴露 Leaflet 运行时给插件脚本：WebODM 用 webpack 打包，默认不挂全局，
+    // 插件的「按框分任务」需要 L.polygon / L.marker 才能做原生多边形绘制与顶点编辑。
+    if (!window.L) window.L = Leaflet;
     this.map = Leaflet.map(this.container, {
       scrollWheelZoom: true,
       positionControl: false,

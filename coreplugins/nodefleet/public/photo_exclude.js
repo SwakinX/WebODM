@@ -22,6 +22,8 @@
 (function () {
     'use strict';
 
+    // 自己的 URL（带 ?v=mtime），用于顺带拉起同级目录下的 task_split.js
+    var SELF_SRC = (document.currentScript && document.currentScript.src) || '';
     var ITEM_SELECTOR = 'li.project-list-item';
     var boundMaps = [];
     var SELECTED_STYLE = { color: '#e74c3c', fillColor: '#e74c3c' };
@@ -336,9 +338,16 @@
         });
     }
 
-    function startBox(li, previewEl, btn) {
+    function startBox(li, previewEl, btn, ctxIn) {
         var mapEl = previewEl.querySelector('.leaflet-container');
         if (!mapEl) return;
+        // 框选期间禁用地图拖动：比在 DOM 事件上 stopPropagation 可靠，
+        // 也不会连带拦掉框选自己的 mousedown（那会直接导致选不中）。
+        var ctx0 = ctxIn || contextFor(li);
+        var mp0 = ctx0 && ctx0.preview;
+        var dragWasOn = !!(mp0 && mp0.map && mp0.map.dragging &&
+                           mp0.map.dragging.enabled && mp0.map.dragging.enabled());
+        if (mp0 && mp0.map && mp0.map.dragging) mp0.map.dragging.disable();
         var overlay = document.createElement('div');
         overlay.className = 'nf-exclude-overlay';
         overlay.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;' +
@@ -353,9 +362,9 @@
             'background:rgba(0,0,0,.62);color:#fff;padding:4px 10px;border-radius:3px;' +
             'font-size:12px;white-space:nowrap;pointer-events:none;';
         overlay.appendChild(tip);
-        // 挂在 .map-preview 上而不是 .leaflet-container 里：
-        // mousedown 不会冒泡到 Leaflet，拖框时地图不会跟着移动。
-        previewEl.appendChild(overlay);
+        // 挂在 Leaflet 容器内：全屏（leaflet-fullscreen 只渲染 map 容器）时框选框才跟着可见；
+        // down/move/up 都做了 stopPropagation，拖框时地图不会跟着平移。
+        mapEl.appendChild(overlay);
         btn.className = btn.className.replace(/\s*active\s*/, ' ') + ' active';
         btn.title = '拖拽选择矩形；再次点击可退出框选模式';
 
@@ -385,6 +394,7 @@
             if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
             btn.className = btn.className.replace(/\s*active\s*/, ' ');
             btn.title = '在地图上拖一个矩形，选中框内所有照片';
+            if (dragWasOn && mp0 && mp0.map && mp0.map.dragging) mp0.map.dragging.enable();
             previewEl._nfBoxActive = false;
             previewEl._nfStopBox = null;
         }
@@ -438,16 +448,47 @@
     }
 
     function ensureControl(li, previewEl) {
+        // 控件挂到 Leaflet 地图容器内：leaflet-fullscreen 全屏时只渲染 map 容器，
+        // 挂在 .map-preview 上的兄弟元素会被裁掉，表现为「全屏后按钮全不见」。
+        var host = previewEl.querySelector('.leaflet-container') || previewEl;
         if (previewEl.querySelector('.nf-exclude-control')) {
             var ctx = contextFor(li);
             if (ctx) bindPopup(li, previewEl, ctx.preview);
             updateToolbar(previewEl);
+            // 地图容器通常晚于本脚本渲染，扫到后再把控件迁进去
+            var existing = previewEl.querySelector('.nf-exclude-control');
+            if (existing && existing.parentNode !== host) host.appendChild(existing);
             return;
         }
         var ctrl = document.createElement('div');
         ctrl.className = 'nf-exclude-control';
-        ctrl.style.cssText = 'position:absolute;top:8px;right:50px;z-index:1100;' +
+        // 与左上下载按钮同一行：download-control 在 left:8px，按钮宽约 40px，这里留出让位
+        ctrl.style.cssText = 'position:absolute;top:8px;left:56px;z-index:1100;' +
                             'display:flex;gap:6px;align-items:center;';
+
+        // 编辑模式容器：默认隐藏，点「编辑」后才出现框选/确认/清空
+        var group = document.createElement('span');
+        group.className = 'nf-exclude-edit-group';
+        group.style.cssText = 'display:none;gap:6px;align-items:center;';
+
+        var editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn btn-default btn-sm nf-exclude-edit-btn';
+        editBtn.innerHTML = '<i class="fa fa-pencil"></i> 编辑';
+        editBtn.title = '进入编辑模式后可框选、剔除混入本项目的照片';
+
+        var enterEdit = function (on) {
+            group.style.display = on ? 'flex' : 'none';
+            editBtn.className = 'btn btn-sm ' + (on ? 'btn-warning active' : 'btn-default') +
+                ' nf-exclude-edit-btn';
+            editBtn.innerHTML = '<i class="fa fa-pencil"></i> ' + (on ? '编辑中' : '编辑');
+            if (!on && previewEl._nfStopBox) previewEl._nfStopBox();
+        };
+
+        editBtn.addEventListener('click', function (e) {
+            e.preventDefault(); e.stopPropagation();
+            enterEdit(group.style.display === 'none');
+        });
 
         var btn = document.createElement('button');
         btn.type = 'button';
@@ -463,7 +504,7 @@
             var ctx = contextFor(li);
             if (!ctx) { showHint(li, '无法定位上传状态，请刷新页面后重试'); return; }
             bindPopup(li, previewEl, ctx.preview);
-            startBox(li, previewEl, btn);
+            startBox(li, previewEl, btn, ctx);
         });
 
         var count = document.createElement('span');
@@ -491,14 +532,34 @@
             clearSelection(li, previewEl);
         });
 
-        ctrl.appendChild(btn);
-        ctrl.appendChild(count);
-        ctrl.appendChild(confirm);
-        ctrl.appendChild(clear);
+        var done = document.createElement('button');
+        done.type = 'button';
+        done.className = 'btn btn-success btn-xs nf-exclude-done';
+        done.innerHTML = '<i class="fa fa-check"></i> 完成';
+        done.title = '退出编辑模式（已选中的照片保持不变）';
+        done.addEventListener('click', function (e) {
+            e.preventDefault(); e.stopPropagation();
+            enterEdit(false);
+        });
+
+        group.appendChild(btn);
+        group.appendChild(count);
+        group.appendChild(confirm);
+        group.appendChild(clear);
+        group.appendChild(done);
+
+        ctrl.appendChild(editBtn);
+        ctrl.appendChild(group);
+        // 控件位于地图容器内：拦下 mousedown 和 click。
+        // 只拦 mousedown 不够——click 冒泡到 Leaflet 会触发地图/其他图层的事件，
+        // 表现为「点删除按钮，地图上照片以外的元素也跟着响应」。
+        ctrl.addEventListener('mousedown', function (e) { e.stopPropagation(); });
+        ctrl.addEventListener('click', function (e) { e.stopPropagation(); });
+
         if (previewEl.style.position !== 'absolute' && previewEl.style.position !== 'relative') {
             previewEl.style.position = 'relative';
         }
-        previewEl.appendChild(ctrl);
+        host.appendChild(ctrl);
         updateToolbar(previewEl);
 
         // 控件首次出现时立刻绑定 popup，避免用户直接点照片气泡却没有选中按钮；
@@ -519,6 +580,29 @@
 
     function start() {
         scan();
+        // 按框分任务脚本由这里带起来：它挂的是同一批卡片上的按钮，
+        // 和本脚本共享同一套 fiber 定位逻辑，放同一个入口加载最省事。
+        // （plugin.py 也注册了它，两处都加载时靠 __nfTaskSplitLoaded 去重）
+        if (SELF_SRC && !window.__nfTaskSplitLoaded) {
+            var ts = document.createElement('script');
+            ts.src = SELF_SRC.replace(/photo_exclude\.js([^/]*)$/, 'task_split.js$1');
+            ts.async = false;
+            document.head.appendChild(ts);
+        }
+        // 全屏切换时立即把控件迁进/迁出地图容器，不等下一轮 scan
+        ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange']
+            .forEach(function (evt) {
+                document.addEventListener(evt, function () {
+                    var items = document.querySelectorAll(ITEM_SELECTOR);
+                    for (var i = 0; i < items.length; i++) {
+                        var previewEl = items[i].querySelector('.map-preview');
+                        if (!previewEl) continue;
+                        var ctrl = previewEl.querySelector('.nf-exclude-control');
+                        var host = previewEl.querySelector('.leaflet-container') || previewEl;
+                        if (ctrl && ctrl.parentNode !== host) host.appendChild(ctrl);
+                    }
+                });
+            });
         if (typeof MutationObserver !== 'undefined' && document.body) {
             var scheduled = false;
             var mo = new MutationObserver(function () {

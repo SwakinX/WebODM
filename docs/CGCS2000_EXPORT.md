@@ -4,7 +4,7 @@
 
 任务完成时自动把 GeoTIFF 成果重投影为 **CGCS2000 高斯克吕格（东坐标带带号）**，按 UI 上的项目/任务名称分层保存到指定目录；也可随时用命令补导已有成果。
 
-- 只处理 `orthophoto.tif` / `dsm.tif` / `dtm.tif`
+- 只处理 `orthophoto.tif` / `dsm.tif` / `dtm.tif`，其中 orthophoto 转换后顺带建金字塔
 - 其它资产（LAZ、GLB、GPKG 等）不处理；某个 tif 不存在时静默跳过
 - 默认 3 度带，带号按成果中心经度自动计算
 - 输出 GeoTIFF 内嵌目标 CRS，不改动任何原始成果
@@ -66,6 +66,34 @@ WebODM 原生 ODM 成果**不在 `assets/` 根目录**，而在子目录（`Task
 | `CGCS2000_GDALWARP` | `WO_CGCS2000_GDALWARP` | 自动探测 |
 
 `CGCS2000_EXPORT_DIR` 为空则关闭自动导出。
+
+### 输出路径放在配置文件里（推荐）
+
+**不要把导出路径写进 `local_settings.py`** —— 这个文件在打包和换服务器时会被模板覆盖，
+路径会悄悄丢回包内默认目录。
+
+正确做法是写 `<pkg>/data/cgcs2000.config.json`：
+
+```json
+{ "export_dir": "D:/1.高清影像备份/航飞影像" }
+```
+
+`webodm/settings.py` 在环境变量为空时会读这个文件。优先级：
+`WO_CGCS2000_EXPORT_DIR` 环境变量 > `data/cgcs2000.config.json` > 包内默认。
+`data/` 目录不参与代码替换，换机器、覆盖 `webodm/` 都不受影响。改完需重启 WebODM。
+
+### 垂直金字塔（DOM）
+
+导出 `orthophoto.tif` 时会自动调用 `gdaladdo` 建**内部金字塔**（2/4/8/16/32 五级，
+average 算法，DEFLATE 压缩，块大小 256）：
+
+- 只对 DOM 建，DSM/DTM 是等值面数据，建了纯属浪费空间
+- 只有状态为 `converted`（新转出来的）才建；`uptodate` 跳过的不会重复处理
+- 结果记在 `metadata.json` 的 `assets[].pyramid`：`{"status": "built", "levels": [...]}`
+- 找不到 `gdaladdo` 时记 `"status": "skipped"`，**不影响导出本身**
+- 建金字塔会让单张 DOM 多花几十秒到几分钟，但 QGIS 打开几 GB 的正射不用再逐像素重算
+
+没有金字塔的大图，在 QGIS 里缩放会卡到无法操作；有了 .ovr 内嵌概览，任何缩放级别都是秒开。
 
 ## 6. 使用方式
 

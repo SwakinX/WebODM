@@ -102,6 +102,9 @@ TEMPLATES = [
 ]
 
 # ---- CGCS2000 export (3-degree GK, zone-prefixed easting) ----
-# Output root is configurable: edit this line, set WO_CGCS2000_EXPORT_DIR,
-# or pass --out to the export_cgcs2000 management command.
-CGCS2000_EXPORT_DIR = os.path.join(_PKG_ROOT, 'cgcs2000_export')
+# 导出路径在 <pkg>/data/cgcs2000.config.json 里配置：
+#   {"export_dir": "D:/成果输出目录"}
+# 本文件在打包/换服务器时会被模板覆盖，不要把路径写在这里。
+# 临时覆盖可用环境变量 WO_CGCS2000_EXPORT_DIR，或给 manage.py 传 --out。
+# 不配置（空值）= 关闭任务完成后的自动导出。
+# CGCS2000_EXPORT_DIR = 

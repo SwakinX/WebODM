@@ -457,6 +457,17 @@ if TESTING or FLUSHING:
 # An empty CGCS2000_EXPORT_DIR disables the automatic post-task export.
 CGCS2000_EXPORT_ENABLED = os.environ.get('WO_CGCS2000_EXPORT_ENABLED', 'YES') == 'YES'
 CGCS2000_EXPORT_DIR = os.environ.get('WO_CGCS2000_EXPORT_DIR', '')
+
+# 独立配置文件 <pkg>/data/cgcs2000.config.json
+# 之所以不写进 local_settings.py：打包和换服务器时那个文件会被模板覆盖，
+# 路径丢了成果就会导出到包内默认目录，用户往往几周后才发现。
+if not CGCS2000_EXPORT_DIR:
+    _cgcs_cfg = os.path.join(os.path.dirname(BASE_DIR), 'data', 'cgcs2000.config.json')
+    try:
+        with open(_cgcs_cfg, 'r', encoding='utf-8') as _cgcs_fh:
+            CGCS2000_EXPORT_DIR = (json.load(_cgcs_fh).get('export_dir') or '').strip()
+    except Exception:
+        pass
 CGCS2000_EXPORT_BAND = int(os.environ.get('WO_CGCS2000_EXPORT_BAND', '3'))
 CGCS2000_EXPORT_ZONE = os.environ.get('WO_CGCS2000_EXPORT_ZONE', 'auto')
 CGCS2000_EXPORT_RESAMPLE = os.environ.get('WO_CGCS2000_EXPORT_RESAMPLE', 'bilinear')

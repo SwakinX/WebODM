@@ -29,18 +29,38 @@
         return ALLOWED_EXT.indexOf(s.slice(dot).toLowerCase()) >= 0;
     }
 
+    // 提示改成浮层：绝对定位不参与布局，不会把导入按钮挤走；
+    // 显示 9 秒，鼠标悬停时暂停计时，点一下可立即关闭。
     function showHint(li, msg) {
         var old = li.querySelector('.' + HINT_CLASS);
         if (old && old.parentNode) old.parentNode.removeChild(old);
-        var span = document.createElement('span');
-        span.className = HINT_CLASS;
-        span.textContent = msg;
-        span.style.cssText = 'color:#18bc9c;font-size:12px;margin-left:8px;';
+
         var host = li.querySelector('.project-buttons') || li;
-        host.appendChild(span);
-        setTimeout(function () {
-            if (span.parentNode) span.parentNode.removeChild(span);
-        }, 4500);
+        if (window.getComputedStyle(host).position === 'static') {
+            host.style.position = 'relative';
+        }
+
+        var tip = document.createElement('div');
+        tip.className = HINT_CLASS;
+        tip.textContent = msg;
+        tip.title = '点击关闭';
+        tip.style.cssText = 'position:absolute;right:0;top:100%;margin-top:8px;z-index:1500;' +
+            'background:#2c3e50;color:#fff;padding:7px 12px;border-radius:5px;' +
+            'font-size:12px;line-height:1.5;max-width:520px;text-align:left;' +
+            'box-shadow:0 3px 10px rgba(0,0,0,.22);cursor:pointer;';
+        host.appendChild(tip);
+
+        var timer = setTimeout(dismiss, 9000);
+        function dismiss() {
+            clearTimeout(timer);
+            if (tip.parentNode) tip.parentNode.removeChild(tip);
+        }
+        tip.addEventListener('click', dismiss);
+        tip.addEventListener('mouseenter', function () { clearTimeout(timer); });
+        tip.addEventListener('mouseleave', function () {
+            clearTimeout(timer);
+            timer = setTimeout(dismiss, 2500);
+        });
     }
 
     // 同批内 / 与已有文件重名时加序号，避免不同子目录的同名影像互相覆盖
@@ -72,6 +92,98 @@
         }
     }
 
+    /* ---------- 内容级去重 ----------
+     * 同名不同内容要保留（不同子目录可能真是两张不同的片子），所以改名逻辑保留；
+     * 但「名字 + 大小 + 修改时间」全同的，几乎一定是同一张片子的副本，直接跳过。
+     * 不读文件内容，纯元数据判断，几百张也是毫秒级。
+     */
+    function fingerprint(f) {
+        return [f.name, f.size, f.lastModified || 0].join('|');
+    }
+
+    function queueFingerprints(dz) {
+        var set = {};
+        var list = (dz && dz.files) || [];
+        for (var i = 0; i < list.length; i++) set[fingerprint(list[i])] = true;
+        return set;
+    }
+
+    function dropDuplicates(seen, files) {
+        var kept = [], dropped = 0, i, key;
+        for (i = 0; i < files.length; i++) {
+            key = fingerprint(files[i]);
+            if (seen[key]) { dropped++; continue; }
+            seen[key] = true;
+            kept.push(files[i]);
+        }
+        return { files: kept, dropped: dropped };
+    }
+
+    /* ---------- 统一入队 ----------
+     * 按钮选目录、拖入一个/多个文件夹都走这里：过滤 → 去重 → addFile → 同名改名 →
+     * 补发 addedfiles → 提示。保证两条入口的行为完全一致。
+     */
+    function enqueueFiles(li, dz, rawFiles, skippedNonImage) {
+        var files = rawFiles.filter(function (f) { return isAllowed(f.name); });
+        var skipped = (skippedNonImage || 0) + (rawFiles.length - files.length);
+        if (!files.length) {
+            showHint(li, '没有可上传的影像文件' + (skipped ? '（已跳过 ' + skipped + ' 个）' : ''));
+            return;
+        }
+
+        // 先按「名字 + 大小 + 修改时间」剔除队列里已存在的同一张片子
+        var uniq = dropDuplicates(queueFingerprints(dz), files);
+        files = uniq.files;
+        var dup = uniq.dropped;
+        if (!files.length) {
+            showHint(li, '这 ' + dup + ' 个文件已在队列中，无需重复添加');
+            return;
+        }
+
+        files.forEach(function (f) { dz.addFile(f); });
+        // 剩下的同名但内容不同的，仍按老规则加序号保留
+        dedupe(dz, files);
+        // Dropzone 的 addFile 只触发 addedfile；原组件的业务逻辑挂在
+        // addedfiles 上（统计、重名、进入 editing 状态），必须补发一次。
+        if (typeof dz.emit === 'function') dz.emit('addedfiles', files);
+
+        var tail = [];
+        if (skipped) tail.push('跳过 ' + skipped + ' 个非影像文件');
+        if (dup) tail.push('跳过 ' + dup + ' 个重复文件');
+        showHint(li, '已加入 ' + files.length + ' 个文件' +
+                 (tail.length ? '（' + tail.join('，') + '）' : ''));
+    }
+
+    /* ---------- 拖拽解析：一个 entry 展开成完整文件列表 ---------- */
+    function collectFiles(entry) {
+        return new Promise(function (resolve) {
+            if (!entry) { resolve([]); return; }
+            if (entry.isFile) {
+                entry.file(function (f) { resolve([f]); }, function () { resolve([]); });
+                return;
+            }
+            if (!entry.isDirectory) { resolve([]); return; }
+            var reader = entry.createReader();
+            var batch = [];
+            var readMore = function () {
+                // readEntries 单次最多返回 100 条，必须读空为止
+                reader.readEntries(function (items) {
+                    if (!items.length) {
+                        Promise.all(batch.map(collectFiles)).then(function (arrs) {
+                            var flat = [];
+                            arrs.forEach(function (a) { flat = flat.concat(a); });
+                            resolve(flat);
+                        });
+                        return;
+                    }
+                    Array.prototype.push.apply(batch, items);
+                    readMore();
+                }, function () { resolve([]); });
+            };
+            readMore();
+        });
+    }
+
     function attach(li) {
         if (!li || li.querySelector('.' + BTN_CLASS)) return;
         var dz = li.dropzone;
@@ -89,9 +201,9 @@
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn btn-primary btn-sm ' + BTN_CLASS;
-        btn.title = '选择本机文件夹，把其中所有影像（含子文件夹）加入上传队列';
+        btn.title = '选择一个文件夹导入（可反复点击累加），或直接把一个 / 多个文件夹拖到卡片上';
         btn.innerHTML = '<i class="glyphicon glyphicon-folder-open"></i> ' +
-                        '<span class="hidden-xs">选择文件夹</span>';
+                        '<span class="hidden-xs">导入文件夹</span>';
 
         btn.addEventListener('click', function (e) {
             e.preventDefault();
@@ -101,26 +213,43 @@
 
         input.addEventListener('change', function () {
             var all = Array.prototype.slice.call(input.files || []);
-            input.value = '';                 // 允许再次选择同一个文件夹
+            input.value = '';                 // 允许反复选同一个文件夹，多次累加
             var current = li.dropzone;
             if (!current || typeof current.addFile !== 'function') return;
-
-            var files = all.filter(function (f) { return isAllowed(f.name); });
-            var skipped = all.length - files.length;
-            if (!files.length) {
-                showHint(li, skipped ? '文件夹内没有可上传的影像文件' : '文件夹为空');
-                return;
-            }
-
-            files.forEach(function (f) { current.addFile(f); });
-            dedupe(current, files);
-            // Dropzone 的 addFile 只触发 addedfile；原组件的业务逻辑挂在
-            // addedfiles 上（统计、重名、进入 editing 状态），必须补发一次。
-            if (typeof current.emit === 'function') current.emit('addedfiles', files);
-
-            showHint(li, '已加入 ' + files.length + ' 个文件' +
-                     (skipped ? '（跳过 ' + skipped + ' 个非影像文件）' : ''));
+            enqueueFiles(li, current, all, 0);
         });
+
+        // 拖入一个或多个文件夹：Dropzone 本身不认目录，这里在捕获阶段接管；
+        // 纯文件拖拽不拦截，仍走 Dropzone 原有逻辑。
+        var dropHost = dz.element || li;
+        dropHost.addEventListener('drop', function (e) {
+            var dt = e.dataTransfer;
+            if (!dt || !dt.items || !dt.items.length) return;
+            var entries = [], hasDir = false, i, en;
+            for (i = 0; i < dt.items.length; i++) {
+                if (dt.items[i].kind !== 'file') continue;
+                en = dt.items[i].webkitGetAsEntry && dt.items[i].webkitGetAsEntry();
+                if (!en) continue;
+                entries.push(en);
+                if (en.isDirectory) hasDir = true;
+            }
+            if (!hasDir) return;
+            e.preventDefault();
+            e.stopPropagation();
+            // 我们在捕获阶段吃掉了 drop，Dropzone 收不到事件就不会自己清拖拽态，
+            // 表现为卡片上一直挂着「拖到这里上传」的高亮/图标。这里手动清掉。
+            var hoverEl = dz.element || li;
+            hoverEl.classList.remove('dz-drag-hover');
+            Promise.all(entries.map(collectFiles)).then(function (arrs) {
+                hoverEl.classList.remove('dz-drag-hover');
+                var flat = [];
+                arrs.forEach(function (a) { flat = flat.concat(a); });
+                var current = li.dropzone;
+                if (current && typeof current.addFile === 'function') {
+                    enqueueFiles(li, current, flat, 0);
+                }
+            });
+        }, true);
 
         li.appendChild(input);
         group.insertBefore(btn, group.children[1] || null);   // 紧跟上传按钮

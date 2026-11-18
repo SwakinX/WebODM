@@ -105,3 +105,6 @@ package-lock.json
 
 # Local CGCS2000 export smoke-test output (kept inside the project folder)
 /_test_cgcs2000/
+
+# 本机导出路径配置，不入库（模板见 docs/CGCS2000_EXPORT.md）
+data/cgcs2000.config.json
