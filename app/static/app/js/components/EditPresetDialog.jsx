@@ -13,7 +13,7 @@ if (!Object.values) {
 }
 
 // Do not apply to WebODM, can cause confusion
-const OPTS_BLACKLIST = ['build-overviews', 'orthophoto-no-tiled', 'orthophoto-compression', 'orthophoto-png', 'orthophoto-kmz', 'pc-copc', 'pc-las', 'pc-ply', 'pc-csv', 'pc-ept', 'cog', 'gltf'];
+const OPTS_BLACKLIST = ['build-overviews', 'orthophoto-no-tiled', 'orthophoto-compression', 'orthophoto-png', 'orthophoto-kmz', 'pc-copc', 'pc-las', 'pc-ply', 'pc-csv', 'cog', 'gltf'];
 
 // Option groups
 const OPTS_GROUPS = [
@@ -200,6 +200,7 @@ const OPTION_GROUP_MAP = {
     
     'pc-classify': { group: 'mvs', subgroup: 'postprocess' },
     'pc-rectify': { group: 'mvs', subgroup: 'postprocess' },
+    'pc-ept': { group: 'mvs', subgroup: 'postprocess' },
     
     // Meshing
     'skip-3dmodel': { group: 'mesh', subgroup: 'mesh-gen' },
