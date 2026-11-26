@@ -144,9 +144,16 @@ def settings_image_url(context, image):
         return ''
 
     try:
+        # imagekit 的 .url 只拼路径，不会触发生成（老版靠其它环节生成）。
+        # 缓存文件缺失时这里补生成一次，否则更换 logo 后缩略图会一直是 404。
+        if not img_cache.storage.exists(img_cache.name):
+            img_cache.generate(force=True)
         return img_cache.url
     except FileNotFoundError:
         logger.warning("Cannot get %s, this could mean the image was deleted." % image)
+        return ''
+    except Exception:
+        logger.exception("Failed to generate image spec '%s'" % image)
         return ''
 
 @register.simple_tag(takes_context=True)
