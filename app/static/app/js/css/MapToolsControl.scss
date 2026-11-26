@@ -1,0 +1,28 @@
+// Buttons of the photo-removal and split-by-frame tools (see MapToolsControl.jsx).
+// Same bar and spacing as the crop button next to it; the badge shows how many
+// frames have been drawn.
+.map-tools{
+  i{
+    font-size: 1.3em;
+    margin-top: 7px;
+  }
+
+  position: relative;
+
+  a.has-items{
+    position: relative;
+  }
+
+  .map-tools-badge{
+    position: absolute;
+    right: -4px;
+    bottom: 0;
+    padding: 0 4px;
+    border-radius: 7px;
+    background: #e74c3c;
+    color: #fff;
+    font-size: 10px;
+    line-height: 14px;
+    font-style: normal;
+  }
+}

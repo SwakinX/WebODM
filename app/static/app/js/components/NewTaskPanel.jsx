@@ -17,7 +17,14 @@ class NewTaskPanel extends React.Component {
     showResize: false,
     showAlign: false,
     projectId: null,
-    basemaps: []
+    basemaps: [],
+    splitBatches: null,
+    splitBatchIndex: 0,
+    onSelectBatch: () => {},
+    onSkipBatch: () => {},
+    onCancelSplit: () => {},
+    onUploadAllBatches: () => {},
+    autoContinue: false
   };
 
   static propTypes = {
@@ -26,8 +33,21 @@ class NewTaskPanel extends React.Component {
       filesCount: PropTypes.number,
       showResize: PropTypes.bool,
       showAlign: PropTypes.bool,
-      getFiles: PropTypes.func,
-      projectId: PropTypes.number,
+    getFiles: PropTypes.func,
+    // Takes photos out of the upload before it starts (the map preview's "remove photos" tool)
+    onRemoveFiles: PropTypes.func,
+    // The map preview's "split by frame" tool handed the frames back as editable batches
+    onNewTasks: PropTypes.func,
+    // Split-batch mode: the frames of a split, shown as a strip of chips above the map
+    splitBatches: PropTypes.array,
+    splitBatchIndex: PropTypes.number,
+    onSelectBatch: PropTypes.func,
+    onSkipBatch: PropTypes.func,
+    onCancelSplit: PropTypes.func,
+    onUploadAllBatches: PropTypes.func,
+    // 「依次上传全部」进行中：面板一旦（重新）就绪就自动续传下一批
+    autoContinue: PropTypes.bool,
+    projectId: PropTypes.number,
       suggestedTaskName: PropTypes.oneOfType([PropTypes.string, PropTypes.func]),
       basemaps: PropTypes.array
   };
@@ -57,12 +77,6 @@ class NewTaskPanel extends React.Component {
     this.setResizeMode = this.setResizeMode.bind(this);
     this.handleResizeSizeChange = this.handleResizeSizeChange.bind(this);
     this.handleFormChanged = this.handleFormChanged.bind(this);
-  }
-
-  componentDidUpdate(prevProps, prevState){
-    if (this.props.filesCount !== prevProps.filesCount && this.mapPreview){
-      this.mapPreview.loadNewFiles();
-    }
   }
 
   componentDidMount(){
@@ -232,21 +246,86 @@ class NewTaskPanel extends React.Component {
     }, 0);
   }
 
+  // 「依次上传全部」的兜底：如果面板发生过卸载重挂（表单就绪标志归零再置位，
+  // 自动续传的 setTimeout 会错过窗口），就绪的那一刻由这里接着传
+  componentDidUpdate(prevProps, prevState){
+    if (this.props.autoContinue && !prevState.editTaskFormLoaded && this.state.editTaskFormLoaded && !this.state.loading){
+      this.startUploadFlow();
+    }
+  }
+
+  // 「依次上传全部」用：跳过 Review→开始处理 的两次点击，直接走一遍保存流程。
+  // ProjectListItem 在每批装回面板后（自动续传时）也会调它
+  startUploadFlow = () => {
+    if (!this.state.editTaskFormLoaded || this.state.loading) return;
+    if (this.props.filesCount < 1) return;
+    if (this.taskForm && !this.taskForm.checkFilesCount(this.props.filesCount)) return;
+
+    if (!this.state.inReview){
+      this.setState({inReview: true}, () => this.save({preventDefault(){}}));
+    }else{
+      this.save({preventDefault(){}});
+    }
+  }
+
+  // 按框拆分出的批次条：每一批都是「刚导入」的状态，点一下切换，传完一批自动换下一批
+  renderBatchStrip = () => {
+    const {splitBatches, splitBatchIndex, onSelectBatch, onSkipBatch, onCancelSplit} = this.props;
+    return (
+      <div className="split-batches">
+        <div className="split-batches-head">
+          <span>
+            <i className="fa fa-object-group"></i> 已按框拆成 <b>{splitBatches.length}</b> 批，
+            逐批编辑、上传；传完一批自动换下一批
+          </span>
+          <span className="split-batches-actions">
+            <button type="button" className="btn btn-primary btn-xs"
+                    title="不再逐批手点：每批自动建任务并上传（参数用当前表单的选择，范围照常写进各自任务）；中途点「取消上传」即停"
+                    onClick={this.props.onUploadAllBatches}>依次上传全部</button>
+            <button type="button" className="btn btn-default btn-xs" title="这一批不上传（里面的照片被放弃）"
+                    onClick={onSkipBatch}>跳过此批</button>
+            <button type="button" className="btn btn-default btn-xs" title="退出批次模式：各批还剩的照片合并回一个普通导入"
+                    onClick={onCancelSplit}>取消拆分</button>
+          </span>
+        </div>
+        <div className="split-batches-list">
+          {splitBatches.map((batch, i) =>
+            <button key={i} type="button"
+                    className={"split-batch" + (i === splitBatchIndex ? " active" : "")}
+                    title={i === splitBatchIndex ? "当前批次" : "切换到这一批"}
+                    onClick={() => onSelectBatch(i)}>
+              <span className="split-batch-index">{i + 1}</span>
+              {batch.name}
+              <span className="split-batch-count">
+                {i === splitBatchIndex ? this.props.filesCount : batch.files.length} 张
+              </span>
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   render() {
     let filesCountOk = true;
     if (this.taskForm && !this.taskForm.checkFilesCount(this.props.filesCount)) filesCountOk = false;
-    
+
     let fileCountInfo = interpolate(_("%(count)s files selected."), { count: this.props.filesCount });
     let gcp = this.getGcpFile();
     if (gcp){
       fileCountInfo = interpolate(_("%(count)s files and GCP file (%(name)s) selected."), { count: this.props.filesCount - 1, name: gcp.name });
     }
 
+    const activeBatch = this.props.splitBatches ? this.props.splitBatches[this.props.splitBatchIndex] : null;
+
     return (
       <div className="new-task-panel theme-background-highlight">
         <div className="form-horizontal">
           <div className={this.state.inReview ? "disabled" : ""}>
             <p>{fileCountInfo} {_("Please check these additional options:")}</p>
+
+            {this.props.splitBatches ? this.renderBatchStrip() : ""}
+
             {this.props.filesCount === 999 && !this.state.dismissImageCountWarning ? 
             <div className="alert alert-warning alert-dismissible alert-images">
               <button type="button" className="close" title={_("Close")} onClick={() => this.setState({dismissImageCountWarning: true})}><span aria-hidden="true">&times;</span></button>
@@ -273,10 +352,15 @@ class NewTaskPanel extends React.Component {
             </div>
             : ""}
 
+            {/* 地图自己监听文件列表：照片增减后按新列表重画，不需要这里按文件数去触发 */}
             {this.state.showMapPreview ? <MapPreview 
               getFiles={this.props.getFiles}
               onPolygonChange={this.handlePolygonChange}
               onImagesBboxChanged={this.handleImagesBboxChange}
+              onRemoveFiles={this.props.onRemoveFiles}
+              projectId={this.props.projectId}
+              getTaskInfo={() => this.taskForm ? this.getTaskInfo() : null}
+              onNewTasks={this.props.onNewTasks}
               basemaps={this.props.basemaps}
               ref={(domNode) => {this.mapPreview = domNode; }}
             /> : ""}
@@ -287,6 +371,7 @@ class NewTaskPanel extends React.Component {
               onFormChanged={this.handleFormChanged}
               inReview={this.state.inReview}
               suggestedTaskName={this.handleSuggestedTaskName}
+              batchName={activeBatch ? activeBatch.name : undefined}
               getCropPolygon={this.getCropPolygon}
               getExifData={this.getExifData}
               getGcpFile={this.getGcpFile}

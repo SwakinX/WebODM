@@ -422,6 +422,15 @@ class TaskViewSet(viewsets.ViewSet):
             serializer = TaskSerializer(task, data=request.data, partial=True)
             serializer.is_valid(raise_exception=True)
             serializer.save()
+
+            # 「按框拆分」建的任务不会紧接着 commit，而是等用户在任务列表里逐个启动。
+            # 自动分配节点的任务平时要到开始处理时才分配，那样未提交的任务在列表里
+            # 只会显示 Set a processing node、没有启动按钮。按框拆分因此要求创建时就按
+            # 当时的自动派发规则先指定一个节点（之后仍可在 Edit 里改）。
+            if request.data.get('assign_node_now') and task.processing_node is None and task.auto_processing_node:
+                task.processing_node = ProcessingNode.find_best_available_node(project.owner)
+                if task.processing_node is not None:
+                    task.save()
         else:
             files = flatten_files(request.FILES)
 

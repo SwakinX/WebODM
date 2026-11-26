@@ -1,5 +1,6 @@
 import '../css/ProjectListItem.scss';
 import React from 'react';
+import ReactDOM from 'react-dom';
 import update from 'immutability-helper';
 import TaskList from './TaskList';
 import NewTaskPanel from './NewTaskPanel';
@@ -16,6 +17,7 @@ import Storage from '../classes/Storage';
 import PropTypes from 'prop-types';
 import ResizeModes from '../classes/ResizeModes';
 import Tags from '../classes/Tags';
+import { taskOptions, buildBatches } from '../classes/TaskSplitter';
 import exifr from '../vendor/exifr';
 import { _, interpolate } from '../classes/gettext';
 import $ from 'jquery';
@@ -54,7 +56,12 @@ class ProjectListItem extends React.Component {
       sortKey: Storage.getItem("task_ordering") || "-created_at",
       filterTags: [],
       selectedTags: [],
-      filterText: ""
+      filterText: "",
+      // 按框拆分产生的待上传批次（null = 没在拆分模式）
+      splitBatches: null,
+      splitBatchIndex: 0,
+      // 「依次上传全部」：批量上传进行中，每批装回面板后自动接着传
+      autoUploadAll: false
     };
 
     this.sortItems = [{
@@ -133,7 +140,9 @@ class ProjectListItem extends React.Component {
   }
 
   setUploadState(props){
-    this.setState(update(this.state, {
+    // 必须用函数式更新：拆分批次装回文件时，reset（清零）和 addedfiles（累加）会在
+    // 同一个 React 批量更新里排队，this.state 还是清零前的旧值，直接读会把总数翻倍
+    this.setState(prevState => update(prevState, {
       upload: {
         $merge: props
       }
@@ -230,56 +239,7 @@ class ProjectListItem extends React.Component {
         }, 250);
       };
 
-      this.dz.on("addedfiles", files => {
-          if (this.pluginUpload){
-            this.pluginUpload = null;
-            this.resetUploadState();
-          }
-
-          let totalBytes = 0;
-
-          // Append a suffix to duplicate filenames
-          if (this.state.upload.files.length > 0){
-            const fileMap = {};
-            for (let i = 0; i < this.state.upload.files.length; i++){
-              const f = this.state.upload.files[i];
-              const filename = f.upload.filename;
-              if (!fileMap[filename]) fileMap[filename] = 1;
-              else fileMap[filename]++;
-            }
-            
-            for (let i = 0; i < files.length; i++){
-              const f = files[i];
-              const filename = f.upload.filename;
-
-              if (fileMap[filename] > 0){
-                const idx = filename.lastIndexOf(".");
-                if (idx !== -1){
-                  const name = filename.substring(0, idx);
-                  const ext = filename.substring(idx);
-                  f.upload.filename = `${name}_${fileMap[filename]}${ext}`;
-                  fileMap[filename]++;
-                }else{
-                  console.warn(`Duplicate ${filename} filename`);
-                }
-              }
-            }
-          }
-
-          for (let i = 0; i < files.length; i++){
-              totalBytes += files[i].size;
-              files[i].deltaBytesSent = 0;
-              files[i].trackedBytesSent = 0;
-              files[i].retries = 0;
-          }
-
-          this.setUploadState({
-            editing: true,
-            totalCount: this.state.upload.totalCount + files.length,
-            files,
-            totalBytes: this.state.upload.totalBytes + totalBytes
-          });
-        })
+      this.dz.on("addedfiles", this.handleAddedFiles)
         .on("uploadprogress", (file, progress, bytesSent) => {
             const now = new Date().getTime();
 
@@ -463,16 +423,231 @@ class ProjectListItem extends React.Component {
     }));
   }
 
+  // 累积保留全部文件，而不是只留最后一批：地图预览、剔除照片、GCP 识别
+  // 都按这份完整列表工作（分多次导入时 totalCount 才能和实际上传数一致）。
+  // 从「排队中的最新状态」出发计算（函数式 setState）：拆分批次装回文件时，
+  // reset（清零）和它挤在同一个批量更新里，读 this.state 会拿到清零前的旧列表
+  handleAddedFiles = files => {
+    if (this.pluginUpload){
+      this.pluginUpload = null;
+      this.resetUploadState();
+    }
+
+    this.setState(prevState => {
+      const prevFiles = prevState.upload.files;
+      let totalBytes = 0;
+
+      // Append a suffix to duplicate filenames
+      if (prevFiles.length > 0){
+        const fileMap = {};
+        for (let i = 0; i < prevFiles.length; i++){
+          const filename = prevFiles[i].upload.filename;
+          if (!fileMap[filename]) fileMap[filename] = 1;
+          else fileMap[filename]++;
+        }
+
+        for (let i = 0; i < files.length; i++){
+          const f = files[i];
+          const filename = f.upload.filename;
+
+          if (fileMap[filename] > 0){
+            const idx = filename.lastIndexOf(".");
+            if (idx !== -1){
+              const name = filename.substring(0, idx);
+              const ext = filename.substring(idx);
+              f.upload.filename = `${name}_${fileMap[filename]}${ext}`;
+              fileMap[filename]++;
+            }else{
+              console.warn(`Duplicate ${filename} filename`);
+            }
+          }
+        }
+      }
+
+      for (let i = 0; i < files.length; i++){
+          totalBytes += files[i].size;
+          files[i].deltaBytesSent = 0;
+          files[i].trackedBytesSent = 0;
+          files[i].retries = 0;
+      }
+
+      return update(prevState, {
+        upload: {
+          $merge: {
+            editing: true,
+            totalCount: prevState.upload.totalCount + files.length,
+            files: prevFiles.concat(files),
+            totalBytes: prevState.upload.totalBytes + totalBytes
+          }
+        }
+      });
+    });
+  }
+
+  // 「依次上传全部」：批量上传进行中，每批装回面板后自动接着传（autoContinue
+  // prop 会兜底在表单就绪时续传）；中途「取消上传」或「取消拆分」即停
+  uploadAllBatches = () => {
+    if (!this.state.splitBatches) return;      // 只在批次模式里有意义，别让标志残留
+    this.setState({autoUploadAll: true}, () => {
+      if (this.newTaskPanel) this.newTaskPanel.startUploadFlow();
+    });
+  }
+
+  resumeAutoUpload = () => {
+    if (!this.state.autoUploadAll) return;
+    // 等面板把新批次渲染完（editing / 文件计数就位）再自动提交
+    setTimeout(() => {
+      if (this.state.autoUploadAll && this.state.upload.editing && this.newTaskPanel){
+        this.newTaskPanel.startUploadFlow();
+      }
+    }, 0);
+  }
+
   newTaskAdded = () => {
     this.setState({importing: false, importingExternal: false});
-    
+
     if (this.state.showTaskList){
       this.taskList.refresh();
     }else{
       this.setState({showTaskList: true});
     }
-    this.resetUploadState();
+
+    // 拆分批次：这一批传完并建好任务了，自动装下一批；全部传完后批次模式自动结束
+    if (this.state.splitBatches){
+      const rest = this.state.splitBatches.slice();
+      rest.splice(this.state.splitBatchIndex, 1);
+      if (rest.length){
+        this.loadBatch(rest, Math.min(this.state.splitBatchIndex, rest.length - 1));
+        this.resumeAutoUpload();
+      }else{
+        this.setState({splitBatches: null, splitBatchIndex: 0, autoUploadAll: false});
+        this.resetUploadState();
+      }
+    }else{
+      this.resetUploadState();
+    }
     this.refresh();
+  }
+
+  // 上传前剔除照片（地图预览里的「剔除照片」工具）：只把照片移出上传队列，硬盘上的文件不动
+  handleRemoveFiles = files => {
+    if (this.state.upload.uploading) return;
+
+    const removed = new Set(files);
+    files.forEach(file => {
+      try{
+        this.dz.removeFile(file);
+      }catch(e){
+        console.warn(e);
+      }
+    });
+
+    const keep = this.state.upload.files.filter(file => !removed.has(file));
+    let totalBytes = 0;
+    for (let i = 0; i < keep.length; i++) totalBytes += keep[i].size || 0;
+    this.setUploadState({
+      files: keep,
+      totalCount: keep.length,
+      totalBytes,
+      // 删空时 Dropzone 的 reset 会把 editing 置回 false、把整个导入面板关掉：
+      // 批次上下文会静默消失，保持面板开着让用户继续导或取消
+      editing: true
+    });
+  }
+
+  /* ---------- 按框拆分：范围 → 可编辑的批次 ---------- */
+
+  // 拆分确认后：每个范围变回「刚导入文件」状态的一批（不创建任务、不上传）。
+  // 之后每批照常走 Review → 上传 → 建任务，一批传完自动装下一批。
+  handleSplitDone = items => {
+    this.loadBatch(buildBatches(items, this.state.upload.files), 0);
+  }
+
+  // 把一批照片装回上传面板：文件、计数、地图预览都和刚导入这个文件夹时完全一样，
+  // 所以剔除照片、改参数这些编辑对批次照常可用。
+  // 整个换批必须塞进一次批量更新：reset（editing:false）若中途 flush 会把面板、
+  // 表单、地图一起卸载重挂——表单就绪标志归零、EXIF 缓存作废，「依次上传全部」
+  // 的自动续传也会因为表单没就绪而静默断链（code review P0）
+  loadBatch = (batches, index) => {
+    const batch = batches[index];
+    if (!batch) return;
+    ReactDOM.unstable_batchedUpdates(() => {
+      if (this.dz){
+        this.dz.removeAllFiles(true);        // 触发 reset：上一次的上传统计清零
+        this.resetUploadState();             // dz 本来就空时不会触发 reset，显式补上
+        batch.files.forEach(file => this.dz.addFile(file));
+        this.dedupeWithinBatch(batch.files);
+        this.dz.emit("addedfiles", batch.files.slice());
+      }
+      this.setState({splitBatches: batches, splitBatchIndex: index});
+    });
+  }
+
+  // addFile 会把 upload.filename 重置回原名：原导入时给重名文件加过的序号后缀会丢。
+  // 队列里同名文件上传时服务端按名字校验，会互相顶掉、反复重试，这里补一遍后缀
+  dedupeWithinBatch = files => {
+    const used = {};
+    files.forEach(file => {
+      const name = (file.upload && file.upload.filename) || file.name;
+      if (!used[name]){
+        used[name] = 1;
+        return;
+      }
+      const dot = name.lastIndexOf(".");
+      const base = dot > 0 ? name.substring(0, dot) : name;
+      const ext = dot > 0 ? name.substring(dot) : "";
+      let n = 1;
+      while (used[base + "_" + n + ext]) n++;
+      if (!file.upload) file.upload = {};
+      file.upload.filename = base + "_" + n + ext;
+      used[file.upload.filename] = 1;
+    });
+  }
+
+  // 切到另一批：当前批里可能已剔除过照片，先把现在的文件列表写回批次再换
+  selectBatch = index => {
+    const batches = this.state.splitBatches;
+    if (!batches || index === this.state.splitBatchIndex) return;
+    const updated = batches.slice();
+    updated[this.state.splitBatchIndex] = Object.assign({}, updated[this.state.splitBatchIndex], {
+      files: this.state.upload.files.slice()
+    });
+    this.loadBatch(updated, index);
+  }
+
+  // 这一批不传了（里面的照片等于放弃；想留着就用「取消拆分」）
+  skipBatch = () => {
+    const batches = this.state.splitBatches;
+    if (!batches) return;
+    const rest = batches.slice();
+    rest.splice(this.state.splitBatchIndex, 1);
+    if (!rest.length) this.cancelSplit();
+    else this.loadBatch(rest, Math.min(this.state.splitBatchIndex, rest.length - 1));
+  }
+
+  // 退出批次模式：还留在各批里的照片合并回一个普通导入，一张都不丢
+  cancelSplit = () => {
+    const batches = this.state.splitBatches;
+    if (!batches) return;
+    ReactDOM.unstable_batchedUpdates(() => {
+      const files = [];
+      batches.forEach((batch, i) => {
+        (i === this.state.splitBatchIndex ? this.state.upload.files : batch.files).forEach(file => files.push(file));
+      });
+      // 相邻范围的重叠照片在多批里是同一个对象：合并时去重，不能上传两遍
+      const unique = Array.from(new Set(files));
+
+      this.setState({splitBatches: null, splitBatchIndex: 0, autoUploadAll: false});
+      if (this.dz){
+        this.dz.removeAllFiles(true);
+        this.resetUploadState();
+        unique.forEach(file => this.dz.addFile(file));
+        this.dedupeWithinBatch(unique);
+        this.dz.emit("addedfiles", unique.slice());
+      }else{
+        this.resetUploadState();
+      }
+    });
   }
 
   setRef(prop){
@@ -520,6 +695,13 @@ class ProjectListItem extends React.Component {
         type: 'POST'
       });
     }
+    if (this.state.splitBatches){
+      // 拆分批次传到一半取消：同一批重新装回面板（建了一半的任务已删掉），批次结构不动
+      this.setState({autoUploadAll: false});
+      this.loadBatch(this.state.splitBatches, this.state.splitBatchIndex);
+    }else{
+      this.resetUploadState();
+    }
     setTimeout(() => {
       this.manuallyCanceled = false;
     }, 500);
@@ -548,10 +730,14 @@ class ProjectListItem extends React.Component {
 
     this.setUploadState({uploading: true, editing: false});
 
+    // 拆分批次：当前批的范围就是这批任务的成果边界，覆盖表单里的 boundary/crop
+    // （节点不支持时不写，范围只用来挑照片）；范围外照片没有边界
+    const batch = this.state.splitBatches ? this.state.splitBatches[this.state.splitBatchIndex] : null;
+
     // Create task
     const formData = {
         name: taskInfo.name,
-        options: taskInfo.options,
+        options: batch ? taskOptions(taskInfo, batch.latlngs) : taskInfo.options,
         processing_node:  taskInfo.selectedNode.id,
         auto_processing_node: taskInfo.selectedNode.key == "auto",
         partial: true,
@@ -616,7 +802,12 @@ class ProjectListItem extends React.Component {
   handleTaskCanceled = () => {
     this.pluginUpload = null;
     this.dz.removeAllFiles(true);
-    this.resetUploadState();
+    if (this.state.splitBatches){
+      // 拆分批次里取消导入：不丢照片，退回普通导入（各批还剩的照片合成一包）
+      this.cancelSplit();
+    }else{
+      this.resetUploadState();
+    }
   }
 
   handleUpload = () => {
@@ -994,8 +1185,9 @@ class ProjectListItem extends React.Component {
             </div>
             : ""}
 
-          {this.state.upload.editing ? 
+          {this.state.upload.editing ?
             <NewTaskPanel
+              ref={(domNode) => { this.newTaskPanel = domNode; }}
               onSave={this.handleTaskSaved}
               onCancel={this.handleTaskCanceled}
               suggestedTaskName={this.handleTaskTitleHint}
@@ -1004,6 +1196,15 @@ class ProjectListItem extends React.Component {
               showAlign={numTasks > 0}
               projectId={this.state.data.id}
               getFiles={() => this.state.upload.files }
+              onRemoveFiles={this.handleRemoveFiles}
+              onNewTasks={this.handleSplitDone}
+              splitBatches={this.state.splitBatches}
+              splitBatchIndex={this.state.splitBatchIndex}
+              onSelectBatch={this.selectBatch}
+              onSkipBatch={this.skipBatch}
+              onCancelSplit={this.cancelSplit}
+              onUploadAllBatches={this.uploadAllBatches}
+              autoContinue={this.state.autoUploadAll}
               basemaps={this.props.basemaps}
             />
           : ""}

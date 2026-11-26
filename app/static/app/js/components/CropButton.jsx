@@ -16,20 +16,22 @@ class CropButton extends React.Component {
     title: _("Crop"),
     color: "#ffa716",
     pulse: false,
-    onPolygonCreated: () => {},
-    onPolygonChange: () => {},
-    willCrop: () => {}
-  };
+        onPolygonCreated: () => {},
+        onPolygonChange: () => {},
+        willCrop: () => {},
+        onToggle: () => {}
+    };
 
-  static propTypes = {
-    map: PropTypes.object.isRequired,
-    group: PropTypes.object,
-    title: PropTypes.string,
-    color: PropTypes.string,
-    pulse: PropTypes.bool,
-    onPolygonCreated: PropTypes.func,
-    onPolygonChange: PropTypes.func
-  };
+    static propTypes = {
+        map: PropTypes.object.isRequired,
+        group: PropTypes.object,
+        title: PropTypes.string,
+        color: PropTypes.string,
+        pulse: PropTypes.bool,
+        onPolygonCreated: PropTypes.func,
+        onPolygonChange: PropTypes.func,
+        onToggle: PropTypes.func
+    };
 
   constructor(props){
     super(props);
@@ -44,6 +46,14 @@ class CropButton extends React.Component {
     if (!this.group){
         this.group = L.layerGroup();
         this.group.addTo(this.map);
+    }
+  }
+
+  componentWillUnmount(){
+    // 画到一半控件被拆（换批/关面板会重挂地图）时，document 上的 Shift 监听会永久残留
+    if (this.state.cropping){
+        document.removeEventListener('keydown', this.handleKeyDown);
+        document.removeEventListener('keyup', this.handleKeyUp);
     }
   }
 
@@ -111,6 +121,7 @@ class CropButton extends React.Component {
         }
 
         this.setState({cropping: !cropping, shiftPressed: false});
+        this.props.onToggle(!cropping);
     }
 
     getMouseLatLng = (e) => {
@@ -320,16 +331,27 @@ export default L.Control.extend({
     onAdd: function (map) {
         var container = L.DomUtil.create('div', 'crop-button leaflet-control-crop leaflet-bar leaflet-control');
         L.DomEvent.disableClickPropagation(container);
-        ReactDOM.render(<CropButton ref={(domNode) => this._btn = domNode} map={map} 
+        ReactDOM.render(<CropButton ref={(domNode) => this._btn = domNode} map={map}
                                     group={this.options.group}
                                     title={this.options.title}
                                     color={this.options.color}
                                     pulse={this.options.pulse}
                                     willCrop={this.options.willCrop}
+                                    onToggle={this.options.onToggle}
                                     onPolygonCreated={this.options.onPolygonCreated}
                                     onPolygonChange={this.options.onPolygonChange} />, container);
 
+        this._container = container;
         return container;
+    },
+
+    // Leaflet 拆掉的只是 DOM：不卸载的话 React 组件和它引用的整张地图会滞留在内存里
+    onRemove: function () {
+        if (this._container){
+            ReactDOM.unmountComponentAtNode(this._container);
+            this._container = null;
+            this._btn = null;
+        }
     },
 
     deletePolygon: function(opts = {}){
@@ -338,5 +360,15 @@ export default L.Control.extend({
 
     getCropPolygon: function(){
         return this._btn.getCropPolygon();
+    },
+
+    // Start / stop drawing from the outside. "Split by frame" uses it to keep drawing
+    // frame after frame with the same gestures as the reconstruction area tool.
+    toggleCrop: function(){
+        return this._btn.toggleCrop();
+    },
+
+    isCropping: function(){
+        return !!(this._btn && this._btn.state.cropping);
     }
 });

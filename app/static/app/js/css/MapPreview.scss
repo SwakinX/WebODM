@@ -40,4 +40,71 @@
         padding: 8px;
         border-radius: 4px;
     }
+
+    // 剔除照片：拖拽时的橡皮筋框。只画不接事件，层级在图层之上、控件之下
+    .map-select-box{
+        position: absolute;
+        z-index: 900;
+        border: 2px dashed #e74c3c;
+        background: rgba(231, 76, 60, .12);
+        pointer-events: none;
+    }
+
+    // 工具状态条：贴着地图上沿居中，两侧给下载按钮和图层控件让位。
+    // 容器本身不接事件，只有里面的文字和按钮可点，地图其余部分照常可用
+    .map-status-bar{
+        position: absolute;
+        top: 8px;
+        left: 56px;
+        right: 56px;
+        z-index: 950;
+        text-align: center;
+        pointer-events: none;
+        line-height: 22px;
+
+        > *{
+            pointer-events: auto;
+            vertical-align: middle;
+        }
+        > span{
+            display: inline-block;
+            margin: 0 3px;
+            padding: 3px 8px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, .92);
+            font-size: 12px;
+            color: #333;
+        }
+        .map-status-hint{
+            color: #8a949e;
+        }
+        .map-status-notice{
+            color: #18bc9c;
+        }
+        .btn{
+            margin-left: 6px;
+        }
+    }
+
+    // 按框分任务：范围的名称与照片数
+    .map-split-label{
+        background: #337ab7;
+        color: #fff;
+        border: none;
+        border-radius: 3px;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, .3);
+        font-size: 12px;
+        padding: 2px 8px;
+
+        &:before{
+            display: none;
+        }
+    }
+    .map-split-popup{
+        min-width: 90px;
+
+        a{
+            margin-right: 10px;
+        }
+    }
 }

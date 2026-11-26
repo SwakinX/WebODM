@@ -5,38 +5,74 @@ import Leaflet from 'leaflet';
 import PropTypes from 'prop-types';
 import $ from 'jquery';
 import ErrorMessage from './ErrorMessage';
-import Utils from '../classes/Utils';
 import Standby from './Standby';
+import Utils from '../classes/Utils';
 import exifr from '../vendor/exifr';
 import '../vendor/leaflet/leaflet-markers-canvas';
 import { _, interpolate } from '../classes/gettext';
 import CropButton from './CropButton';
+import MapToolsControl from './MapToolsControl';
+import SplitPreviewDialog from './SplitPreviewDialog';
+import ExifStore from '../classes/ExifStore';
+import { inPolygonBuffered, polygonAreaKm2, polygonCenter } from '../classes/PolygonUtils';
 import 'leaflet-fullscreen/dist/Leaflet.fullscreen';
 import 'leaflet-fullscreen/dist/leaflet.fullscreen.css';
 import '../vendor/leaflet/Leaflet.Autolayers/css/leaflet.auto-layers.css';
 import '../vendor/leaflet/Leaflet.Autolayers/leaflet-autolayers';
+
+const EXIF_OPTIONS = {
+    ifd0: false,
+    exif: [0x9003],
+    gps: [0x0001, 0x0002, 0x0003, 0x0004, 0x0005, 0x0006],
+    interop: false,
+    ifd1: false // thumbnail
+};
+
+const NORMAL_STYLE = {color: "#fcfcff", fillColor: "#4b96f3"};
+const SELECTED_STYLE = {color: "#e74c3c", fillColor: "#e74c3c"};
+const DEFAULT_SPLIT_BUFFER = 80;   // metres a frame is widened by when picking photos
+
+// Same list, either the very same array or the same files in the same order
+const sameFiles = (a, b) => a === b ||
+  (!!a && !!b && a.length === b.length && a.every((file, i) => file === b[i]));
 
 class MapPreview extends React.Component {
   static defaultProps = {
     getFiles: null,
     onPolygonChange: () => {},
     onImagesBboxChanged: () => {},
+    onRemoveFiles: null,
+    onNewTasks: () => {},
+    projectId: null,
+    getTaskInfo: null,
     basemaps: []
   };
-    
+
   static propTypes = {
     getFiles: PropTypes.func.isRequired,
     onPolygonChange: PropTypes.func,
     onImagesBboxChanged: PropTypes.func,
+    // Takes photos out of the upload. Offering this enables the "remove photos" tool.
+    onRemoveFiles: PropTypes.func,
+    // Receives the split batches (frames turned back into editable file groups).
+    // Offering projectId and getTaskInfo enables the split tool.
+    onNewTasks: PropTypes.func,
+    projectId: PropTypes.number,
+    getTaskInfo: PropTypes.func,
     basemaps: PropTypes.array
   };
 
   constructor(props) {
     super(props);
-    
+
     this.state = {
         showLoading: true,
-        error: ""
+        error: "",
+        selectMode: false,        // 剔除照片：左键拖拽框选，右键拖动平移
+        selectedCount: 0,
+        splitMode: false,         // 按框分任务：正在画范围
+        splitCount: 0,
+        notice: ""
     };
 
     this.basemaps = {};
@@ -44,11 +80,31 @@ class MapPreview extends React.Component {
     this.exifData = [];
     this.hasTimestamp = true;
     this.MaxImagesPlot = 10000;
+
+    // 照片点位 = 当前选中文件里带 GPS 的那些。每次重画都由 ExifStore 推导：文件只解析一次，
+    // 删掉的文件自然消失（见 classes/ExifStore.js）
+    this.exifStore = new ExifStore();
+    this.loadSeq = 0;
+    this.lastFiles = null;
+    this.viewSet = false;
+    this.fileToLayer = new Map();       // File -> circle marker, for the plotted photos
+    this.selection = new Set();         // File 对象，待剔除的照片
+
+    this.splitPolys = [];               // {id, name, latlngs, layer}
+    this.splitSeq = 0;
+    this.splitGroup = null;
+    this.splitBuffer = DEFAULT_SPLIT_BUFFER;
+    this.frameDrawn = false;            // 刚画完一个范围：工具随后的自动退出不算用户要停
+    this.leavingSplit = false;          // 正在退出拆分模式：别被工具的退出回调再绕回来
+
+    this.box = null;                    // 拖拽框选状态
+    this.pan = null;                    // 右键平移状态
+    this.noticeTimer = null;
+    this.drawTimer = null;
   }
 
   componentDidMount() {
-    // 暴露 Leaflet 运行时给插件脚本：WebODM 用 webpack 打包，默认不挂全局，
-    // 插件的「按框分任务」需要 L.polygon / L.marker 才能做原生多边形绘制与顶点编辑。
+    // 暴露 Leaflet 运行时给页面脚本：WebODM 用 webpack 打包，默认不挂全局
     if (!window.L) window.L = Leaflet;
     this.map = Leaflet.map(this.container, {
       scrollWheelZoom: true,
@@ -104,7 +160,7 @@ class MapPreview extends React.Component {
 
         this.basemaps[bm.label] = layer;
       });
-      
+
       // Prioritize OSM layer for map preview (if available)
       if (osmLayer) osmLayer.addTo(this.map);
       else if (defaultBmLayer) defaultBmLayer.addTo(this.map);
@@ -137,9 +193,9 @@ _('Example:'),
     this.basemaps[_("None")] = L.layerGroup();
 
     this.autolayers = Leaflet.control.autolayers({
-      overlays: {},
-      selectedOverlays: [],
-      baseLayers: this.basemaps
+        overlays: {},
+        selectedOverlays: [],
+        baseLayers: this.basemaps
     }).addTo(this.map);
 
     this.map.addControl(new L.Control.Fullscreen({
@@ -171,13 +227,23 @@ _('Example:'),
     }
 
     this.cropButton = new CropButton({
-      position:'bottomleft',
-      title: _("Set Reconstruction Area (optional)"),
-      group: this.group,
-      onPolygonCreated: this.onPolygonCreated,
-      onPolygonChange: this.props.onPolygonChange
+        position:'bottomleft',
+        title: _("Set Reconstruction Area (optional)"),
+        group: this.group,
+        onPolygonCreated: this.onPolygonCreated,
+        onPolygonChange: this.props.onPolygonChange,
+        // 裁剪工具退出时分两种情况：用户点了裁剪图标主动停画 → 拆分模式一起退出；
+        // 画完一个范围时工具也会自己退出 → 那不是要停，接着画下一个（见 addSplitPolygon）
+        onToggle: cropping => {
+          if (!cropping && this.state.splitMode && !this.frameDrawn && !this.leavingSplit) this.exitSplitMode();
+          this.frameDrawn = false;
+        }
     });
     this.map.addControl(this.cropButton);
+
+    // 剔除照片 / 按框分任务：普通 Leaflet 控件，和缩放、全屏、裁剪排在同一条里
+    this.tools = new MapToolsControl();
+    this.map.addControl(this.tools);
 
     this.map.fitBounds([
      [13.772919746115805,
@@ -187,17 +253,45 @@ _('Example:'),
     this.map.attributionControl.setPrefix("");
 
     this.loadNewFiles();
+    this.syncTools();
   }
 
+  componentDidUpdate() {
+    const files = this.selectedFiles();
+
+    // 文件列表变了（新增或剔除照片）：按新列表重画。
+    // 必须先确认内容真的变了：这里的重画会触发一次更新，若仅凭数组引用判断，
+    // getFiles() 每次返回新数组时就会更新 → 重画 → 更新地无限循环下去
+    if (!sameFiles(files, this.lastFiles)) this.loadNewFiles();
+    this.syncTools();
+  }
+
+  componentWillUnmount() {
+    this.cancelDrag();
+    this.rootEl.removeEventListener("mousedown", this.onRootMouseDown, true);
+    this.rootEl.removeEventListener("contextmenu", this.preventContextMenu);
+    document.removeEventListener("keydown", this.onKeyDown);
+    clearTimeout(this.noticeTimer);
+    clearTimeout(this.drawTimer);
+    this.map.remove();
+  }
+
+  selectedFiles = () => this.props.getFiles() || [];
+
   onPolygonCreated = (polygon) => {
+    if (this.state.splitMode){
+      this.addSplitPolygon(polygon.getLatLngs());
+      return;
+    }
+
     const popupContainer = L.DomUtil.create('div');
     popupContainer.className = "crop-button-delete";
     const deleteLink = L.DomUtil.create('a');
     deleteLink.href = "javascript:void(0)";
     deleteLink.innerHTML = `<i class="fa fa-trash"></i> ${_("Delete")}`;
     deleteLink.onclick = (e) => {
-        L.DomEvent.stop(e);
-        this.cropButton.deletePolygon();
+      L.DomEvent.stop(e);
+      this.cropButton.deletePolygon();
     };
     popupContainer.appendChild(deleteLink);
 
@@ -218,58 +312,114 @@ _('Example:'),
     }
   };
 
-  loadNewFiles = () => {
-    this.setState({showLoading: true});
+  readExif = img => {
+    // 文件夹导入等场景下拿到的是带 parseExif() 的包装对象，其余情况直接读 Blob
+    if (img instanceof Blob) return exifr.parse(img, EXIF_OPTIONS);
+    if (typeof img.parseExif === "function") return img.parseExif(EXIF_OPTIONS);
+    return Promise.resolve({});
+  }
 
+  // Bring the map in line with the selected files.
+  //
+  // Only photos that were never read before are parsed; everything else comes from the
+  // cache, so removing photos or adding a second folder is instant. If loads overlap
+  // (photos added while an earlier one is still parsing) only the latest one may draw:
+  // that is what used to leave a second, undeletable set of markers on the map.
+  loadNewFiles = () => {
+    const files = this.selectedFiles();
+    this.lastFiles = files;
+    const seq = ++this.loadSeq;
+
+    const pending = this.exifStore.pending(files);
+    const apply = () => {
+      if (seq !== this.loadSeq) return;    // a newer load has taken over
+      try{
+        this.replot();
+      }catch(e){
+        this.setState({showLoading: false, error: e.message});
+        return;
+      }
+      // 只在转圈确实显示着的时候才收起：同样的状态重复 set 会多触发一轮更新
+      if (this.state.showLoading) this.setState({showLoading: false});
+    };
+
+    if (!pending.length){
+      apply();
+      return;
+    }
+
+    this.setState({showLoading: true});
+    Promise.all(pending.map(f => this.readExif(f)
+      .then(exif => this.exifStore.set(f, exif))
+      .catch(e => {
+        console.warn(e);
+        return this.exifStore.set(f, null);
+      })))
+      .then(apply, apply);
+  }
+
+  replot = () => {
+    const {entries, hasTimestamp} = this.exifStore.entries(this.selectedFiles());
+    const plottedBefore = this.fileToLayer;
+    this.exifData = entries;
+    this.hasTimestamp = hasTimestamp;
+
+    // 从头来过：旧的图层组整个撤掉，地图上永远只有当前这批点位
     if (this.imagesGroup){
       this.map.removeLayer(this.imagesGroup);
       this.imagesGroup = null;
     }
+    if (this.capturePath){
+      this.map.removeLayer(this.capturePath);
+      this.capturePath = null;
+    }
 
-    this.readExifData().then(() => {
-      let images = this.sampled(this.exifData, this.MaxImagesPlot).map(exif => {
-        let layer = L.circleMarker([exif.gps.latitude, exif.gps.longitude], {
-          radius: 8,
-          fillOpacity: 1,
-          color: "#fcfcff", //ff9e67
-          fillColor: "#4b96f3",
-          weight: 1.5,
-        }).bindPopup(exif.image.name);
-        layer.feature = layer.feature || {};
-        layer.feature.type = "Feature";
-        layer.feature.properties = layer.feature.properties || {};
-        layer.feature.properties["Filename"] = exif.image.name;
-        if (this.hasTimestamp) layer.feature.properties["Timestamp"] = exif.timestamp;
-        return layer;
-      });
-      
-      if (this.capturePath){
-        this.map.removeLayer(this.capturePath);
-        this.capturePath = null;
-      }
+    this.fileToLayer = new Map();
+    const images = this.sampled(entries, this.MaxImagesPlot).map(exif => {
+      const layer = L.circleMarker([exif.gps.latitude, exif.gps.longitude], {
+        radius: 8,
+        fillOpacity: 1,
+        weight: 1.5,
+        color: NORMAL_STYLE.color,
+        fillColor: NORMAL_STYLE.fillColor
+      }).bindPopup(() => this.markerPopup(exif.image));
 
-      // Only show line if we have reliable date/time info
-      if (this.hasTimestamp){
-        let coords = this.exifData.map(exif => [exif.gps.latitude, exif.gps.longitude]);
-        this.capturePath = L.polyline(coords, {
-          color: "#4b96f3",
-          weight: 3
-        });
-        this.capturePath.addTo(this.map);
-      }
-      
-      if (images.length > 0){
-        this.imagesGroup = L.featureGroup(images).addTo(this.map);
-        this.map.fitBounds(this.imagesGroup.getBounds());
-      }
+      layer.feature = layer.feature || {};
+      layer.feature.type = "Feature";
+      layer.feature.properties = layer.feature.properties || {};
+      layer.feature.properties["Filename"] = exif.image.name;
+      if (this.hasTimestamp) layer.feature.properties["Timestamp"] = exif.timestamp;
 
-      this.props.onImagesBboxChanged(this.computeBbox(this.exifData));
-
-      this.setState({showLoading: false});
-
-    }).catch(e => {
-      this.setState({showLoading: false, error: e.message});
+      this.fileToLayer.set(exif.image, layer);
+      return layer;
     });
+
+    // Only show line if we have reliable date/time info
+    if (this.hasTimestamp){
+      this.capturePath = L.polyline(entries.map(exif => [exif.gps.latitude, exif.gps.longitude]), {
+        color: "#4b96f3",
+        weight: 3
+      });
+      this.capturePath.addTo(this.map);
+    }
+
+    if (images.length > 0){
+      this.imagesGroup = L.featureGroup(images).addTo(this.map);
+
+      // 视图留在用户看到的地方：只有第一次、或者新照片落在当前视野之外时才重新取景
+      const view = this.map.getBounds();
+      const outside = entries.some(exif => !plottedBefore.has(exif.image) &&
+        !view.contains([exif.gps.latitude, exif.gps.longitude]));
+      if (!this.viewSet || outside){
+        this.map.fitBounds(this.imagesGroup.getBounds());
+        this.viewSet = true;
+      }
+    }
+    // 已经不在上传列表里的照片不能再被选中；新建的点位都是未选中样式，只需重涂选中的
+    this.selection = new Set(Array.from(this.selection).filter(file => this.fileToLayer.has(file)));
+    this.applySelectionStyle(Array.from(this.selection));
+    this.refreshSplitLabels();
+    if (entries.length) this.props.onImagesBboxChanged(this.computeBbox(entries));
   }
 
   computeBbox = exifData => {
@@ -284,88 +434,6 @@ _('Example:'),
       }
     });
     return bbox;
-  }
-
-  readExifData = () => {
-    return new Promise((resolve, reject) => {
-      const files = this.props.getFiles();
-      const images = [];
-      // TODO: gcps? geo files?
-
-      for (let i = 0; i < files.length; i++){
-        const f = files[i];
-        if (f.type.indexOf("image") === 0) images.push(f);
-      }
-
-      // Parse EXIF
-      const options = {
-        ifd0: false,
-        exif: [0x9003],
-        gps: [0x0001, 0x0002, 0x0003, 0x0004, 0x0005, 0x0006],
-        interop: false,
-        ifd1: false // thumbnail
-      };
-
-      const next = (i) => {
-        if (i < images.length - 1) parseImage(i+1);
-        else{
-          // Sort by date/time
-          if (this.hasTimestamp){
-            this.exifData.sort((a, b) => {
-              if (a.timestamp < b.timestamp) return -1;
-              else if (a.timestamp > b.timestamp) return 1;
-              else return 0;
-            });
-          }
-
-          resolve();
-        }
-      };
-      
-      const parseImage = i => {
-        const img = images[i];
-        const readExif = img => {
-          if (img instanceof Blob) return exifr.parse(img, options);
-          if (typeof img.parseExif === "function") return img.parseExif(options);
-          return Promise.resolve({});
-        };
-
-        readExif(img).then(exif => {
-          if (!exif || !exif.latitude || !exif.longitude){
-              // reject(new Error(interpolate(_("Cannot extract GPS data from %(file)s"), {file: img.name})));
-              next(i);
-              return;
-          }
-
-          let dateTime = exif.DateTimeOriginal;
-          let timestamp = null;
-          if (dateTime && dateTime.getTime) timestamp = dateTime.getTime();
-          if (!timestamp) this.hasTimestamp = false;
-
-          this.exifData.push({
-            image: img,
-            gps: {
-              latitude: exif.latitude,
-              longitude: exif.longitude,
-              altitude: exif.GPSAltitude !== undefined ? exif.GPSAltitude : null,
-            },
-            timestamp
-          });
-
-          next(i);
-        }).catch((e) => {
-          console.warn(e);
-          next(i);
-        });
-      };
-
-      if (images.length > 0) parseImage(0);
-      else resolve();
-    });
-  }
-
-  componentWillUnmount() {
-    this.map.remove();
   }
 
   getCropPolygon = () => {
@@ -384,7 +452,7 @@ _('Example:'),
     }
 
     const [xmin, ymin, xmax, ymax] = task.extent;
-    
+
     this.alignPoly = L.polygon([
       [ymin, xmin],
       [ymax, xmin],
@@ -404,10 +472,494 @@ _('Example:'),
     this.map.fitBounds(this.alignPoly.getBounds());
   }
 
+  /* ---------- 剔除照片 ---------- */
+
+  canSplit = () => !!(this.props.getTaskInfo && this.props.projectId);
+
+  syncTools = () => {
+    this.tools.update({
+      canRemove: !!this.props.onRemoveFiles,
+      canSplit: this.canSplit(),
+      selectMode: this.state.selectMode,
+      splitMode: this.state.splitMode,
+      splitCount: this.state.splitCount,
+      onToggleSelect: this.toggleSelectMode,
+      onToggleSplit: this.toggleSplitMode
+    });
+  }
+
+  markerPopup = file => {
+    const root = L.DomUtil.create('div');
+    const title = L.DomUtil.create('div', 'title', root);
+    title.textContent = file.name;
+
+    if (this.state.selectMode){
+      const btn = L.DomUtil.create('button', 'btn btn-xs', root);
+      btn.type = "button";
+      btn.style.marginTop = "6px";
+      const refresh = () => {
+        const on = this.selection.has(file);
+        btn.textContent = on ? "取消选中" : "选中这张照片";
+        btn.className = "btn btn-xs " + (on ? "btn-default" : "btn-danger");
+      };
+      btn.onclick = e => {
+        L.DomEvent.stop(e);
+        this.toggleSelection([file]);
+        refresh();
+      };
+      refresh();
+    }
+    return root;
+  }
+
+  toggleSelectMode = () => {
+    if (this.state.selectMode) this.exitSelectMode();
+    else this.enterSelectMode();
+  }
+
+  enterSelectMode = () => {
+    if (this.state.splitMode) this.exitSplitMode();
+
+    // 左键留给框选，平移改用右键拖动。先做这一步：万一 Leaflet 收尾一次没结束的拖动时
+    // 抛了异常，也不能停在「监听已挂上、状态却没置」的半截状态
+    try{
+      this.map.dragging.disable();
+    }catch(e){
+      console.warn(e);
+    }
+
+    // 在地图外层截住鼠标：单击照片弹气泡、拖开框选、右键平移，都不再交给 Leaflet 的地图拖动
+    this.rootEl.addEventListener("mousedown", this.onRootMouseDown, true);
+    this.rootEl.addEventListener("contextmenu", this.preventContextMenu);
+    document.addEventListener("keydown", this.onKeyDown);
+    this.container.style.cursor = "crosshair";
+    this.setState({selectMode: true});
+  }
+
+  exitSelectMode = () => {
+    this.rootEl.removeEventListener("mousedown", this.onRootMouseDown, true);
+    this.rootEl.removeEventListener("contextmenu", this.preventContextMenu);
+    document.removeEventListener("keydown", this.onKeyDown);
+    this.cancelDrag();
+    try{
+      this.map.dragging.enable();
+    }catch(e){
+      console.warn(e);
+    }
+    this.container.style.cursor = "";
+    this.clearSelection();
+    this.setState({selectMode: false, notice: ""});
+  }
+
+  // 只接管落在地图画面上的按键；缩放/全屏等控件、照片气泡、状态条照常工作
+  isMapSurface = target => this.container.contains(target) &&
+    !target.closest(".leaflet-control, .leaflet-popup, .map-status-bar");
+
+  onRootMouseDown = e => {
+    if (!this.isMapSurface(e.target)) return;
+
+    if (e.button === 2 || e.button === 1){
+      // 右键 / 中键拖动：平移
+      e.preventDefault();
+      e.stopPropagation();
+      this.pan = {x: e.clientX, y: e.clientY};
+      this.attachDragListeners();
+      return;
+    }
+    if (e.button !== 0) return;
+
+    // 地图上的左键一律接住，先不定性：原地点一下 = 看这张照片（松开后由 Leaflet 弹出气泡），
+    // 拖开 = 框选——不管起点是不是压在照片上
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = this.container.getBoundingClientRect();
+    this.box = {x: e.clientX - rect.left, y: e.clientY - rect.top, moved: false};
+    this.attachDragListeners();
+  }
+
+  preventContextMenu = e => {
+    if (this.isMapSurface(e.target)) e.preventDefault();
+  }
+
+  attachDragListeners = () => {
+    window.addEventListener("mousemove", this.onDragMove);
+    window.addEventListener("mouseup", this.onDragEnd);
+  }
+
+  detachDragListeners = () => {
+    window.removeEventListener("mousemove", this.onDragMove);
+    window.removeEventListener("mouseup", this.onDragEnd);
+  }
+
+  // 丢开一次还没拖完的框选 / 平移（比如拖到一半按了 Esc 或点了「完成」）
+  cancelDrag = () => {
+    this.detachDragListeners();
+    this.box = null;
+    this.pan = null;
+    if (this.boxEl) this.boxEl.style.display = "none";
+  }
+
+  moveBox = (x, y) => {
+    const b = this.box;
+    this.boxEl.style.left = Math.min(b.x, x) + "px";
+    this.boxEl.style.top = Math.min(b.y, y) + "px";
+    this.boxEl.style.width = Math.abs(x - b.x) + "px";
+    this.boxEl.style.height = Math.abs(y - b.y) + "px";
+  }
+
+  onDragMove = e => {
+    if (this.pan){
+      const dx = e.clientX - this.pan.x, dy = e.clientY - this.pan.y;
+      if (dx || dy){
+        this.map.panBy([-dx, -dy], {animate: false, noMoveStart: true});
+        this.pan = {x: e.clientX, y: e.clientY};
+      }
+    }else if (this.box){
+      const rect = this.container.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+
+      // 橡皮筋框等鼠标真的拖开了才出现，单击照片时不会闪一下
+      if (!this.box.moved){
+        if (Math.abs(x - this.box.x) < 4 && Math.abs(y - this.box.y) < 4) return;
+        this.box.moved = true;
+        this.boxEl.style.display = "block";
+      }
+      this.moveBox(x, y);
+    }
+  }
+
+  onDragEnd = e => {
+    this.detachDragListeners();
+
+    if (this.pan){
+      this.pan = null;
+      return;
+    }
+    const b = this.box;
+    if (!b) return;
+    this.box = null;
+    this.boxEl.style.display = "none";
+    if (!b.moved) return;      // 没拖开就是一次单击：不框选（点在照片上时 Leaflet 会弹出照片气泡）
+
+    const rect = this.container.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+
+    const bounds = L.latLngBounds(
+      this.map.containerPointToLatLng(L.point(Math.min(b.x, x), Math.max(b.y, y))),
+      this.map.containerPointToLatLng(L.point(Math.max(b.x, x), Math.min(b.y, y)))
+    );
+    const files = [];
+    this.fileToLayer.forEach((layer, file) => {
+      if (bounds.contains(layer.getLatLng())) files.push(file);
+    });
+
+    if (!files.length){
+      this.showNotice("框内没有照片");
+      return;
+    }
+    this.toggleSelection(files);
+  }
+
+  onKeyDown = e => {
+    if (e.key !== "Escape" && e.keyCode !== 27) return;
+    // 焦点在页面其它输入框/控件里时，Esc 是它们的（关弹窗、清输入），不抢；
+    // 焦点还在文档上（刚在地图上点过鼠标）时照常退出模式
+    if (e.target !== document.body && !this.isMapSurface(e.target)) return;
+    if (this.state.selectMode) this.exitSelectMode();
+    else if (this.state.splitMode) this.exitSplitMode();
+  }
+
+  // 框内照片已全部选中 → 这一批取消选中；否则全部选中
+  toggleSelection = files => {
+    if (!files.length) return;
+    const allSelected = files.every(file => this.selection.has(file));
+    files.forEach(file => {
+      if (allSelected) this.selection.delete(file);
+      else this.selection.add(file);
+    });
+    this.applySelectionStyle(files);
+    this.setState({selectedCount: this.selection.size});
+  }
+
+  applySelectionStyle = files => {
+    files.forEach(file => {
+      const layer = this.fileToLayer.get(file);
+      if (layer) layer.setStyle(this.selection.has(file) ? SELECTED_STYLE : NORMAL_STYLE);
+    });
+  }
+
+  clearSelection = () => {
+    const files = Array.from(this.selection);
+    this.selection.clear();
+    this.applySelectionStyle(files);
+    this.setState({selectedCount: 0});
+  }
+
+  removeSelected = () => {
+    const files = Array.from(this.selection);
+    if (!files.length) return;
+
+    this.selection.clear();
+    this.setState({selectedCount: 0});
+    // 宿主把照片移出上传队列后更新文件列表，地图随之重画
+    this.props.onRemoveFiles(files);
+    this.showNotice(`已移除 ${files.length} 张`);
+  }
+
+  showNotice = msg => {
+    clearTimeout(this.noticeTimer);
+    this.setState({notice: msg});
+    this.noticeTimer = setTimeout(() => this.setState({notice: ""}), 3000);
+  }
+
+  /* ---------- 按框分任务 ---------- */
+
+  toggleSplitMode = () => {
+    if (this.state.splitMode) this.exitSplitMode();
+    else this.enterSplitMode();
+  }
+
+  enterSplitMode = () => {
+    if (this.state.selectMode) this.exitSelectMode();
+
+    document.addEventListener("keydown", this.onKeyDown);
+
+    // 每个范围的边界就是它自己任务的边界，之前画的「重建范围」不再适用
+    this.cropButton.deletePolygon({triggerEvents: true});
+    this.setState({splitMode: true, notice: ""}, this.startPolygonDrawing);
+  }
+
+  startPolygonDrawing = () => {
+    if (!this.cropButton.isCropping()) this.cropButton.toggleCrop();
+  }
+
+  exitSplitMode = () => {
+    document.removeEventListener("keydown", this.onKeyDown);
+    clearTimeout(this.drawTimer);
+    // 关画笔会触发 onToggle，回调里不能再调回这里
+    this.leavingSplit = true;
+    try{
+      if (this.cropButton.isCropping()) this.cropButton.toggleCrop();
+    }finally{
+      this.leavingSplit = false;
+    }
+    this.setState({splitMode: false, notice: ""});
+  }
+
+  splitGroupLayer = () => {
+    if (!this.splitGroup) this.splitGroup = L.featureGroup().addTo(this.map);
+    return this.splitGroup;
+  }
+
+  // 用原生裁剪工具画出来的一个多边形：记成一个范围，再接着画下一个
+  addSplitPolygon = rings => {
+    // 紧接着工具会自己退出（触发 onToggle）：那是因为刚画完，不是用户要停
+    this.frameDrawn = true;
+
+    const ring = rings && rings[0] ? rings[0] : [];
+    const latlngs = ring.map(ll => [ll.lat, ll.lng]);
+    // 在第一个顶点上闭合时，工具会把收尾点也记成一个顶点
+    if (latlngs.length > 3 &&
+        latlngs[0][0] === latlngs[latlngs.length - 1][0] &&
+        latlngs[0][1] === latlngs[latlngs.length - 1][1]) latlngs.pop();
+
+    if (latlngs.length >= 3){
+      const poly = {
+        id: ++this.splitSeq,
+        name: `范围 ${this.splitPolys.length + 1}`,
+        latlngs
+      };
+      poly.layer = L.polygon(latlngs, {
+        color: "#337ab7",
+        weight: 2,
+        opacity: 0.9,
+        fillColor: "#337ab7",
+        fillOpacity: 0.1
+      })
+        .bindTooltip(this.splitLabel(poly), {permanent: true, direction: "top", className: "map-split-label"})
+        .bindPopup(() => this.splitPopup(poly))
+        .addTo(this.splitGroupLayer());
+
+      this.splitPolys.push(poly);
+
+      // 工具自己的那个多边形只是为了取顶点，留着我们自己的这份就够了
+      this.cropButton.deletePolygon({triggerEvents: false});
+      this.refreshSplitState();
+    }
+
+    // 原生工具画完一个会自己退出；拆分模式下接着画下一个
+    this.resumeDrawing();
+  }
+
+  // 等工具退完了再把它重新打开（它此刻还在退出，直接开会被自己盖掉）
+  resumeDrawing = () => {
+    clearTimeout(this.drawTimer);
+    this.drawTimer = setTimeout(() => {
+      if (this.state.splitMode && !this.cropButton.isCropping()) this.cropButton.toggleCrop();
+    }, 0);
+  }
+
+  countInPolygon = poly => this.exifData.reduce((n, ed) =>
+    n + (inPolygonBuffered(ed.gps.latitude, ed.gps.longitude, poly.latlngs, this.splitBuffer) ? 1 : 0), 0);
+
+  splitLabel = poly => `${poly.name} · ${this.countInPolygon(poly)} 张`;
+
+  splitPopup = poly => {
+    const root = L.DomUtil.create('div', 'map-split-popup');
+    const title = L.DomUtil.create('div', 'title', root);
+    title.textContent = poly.name;
+
+    const rename = L.DomUtil.create('a', '', root);
+    rename.href = "javascript:void(0)";
+    rename.innerHTML = '<i class="far fa-edit"></i> 改名';
+    rename.onclick = e => {
+      L.DomEvent.stop(e);
+      const name = window.prompt("范围名称", poly.name);
+      if (name === null) return;
+      const trimmed = name.trim();
+      if (trimmed){
+        poly.name = trimmed.slice(0, 40);
+        this.map.closePopup();
+        this.refreshSplitState();
+      }
+    };
+
+    const remove = L.DomUtil.create('a', '', root);
+    remove.href = "javascript:void(0)";
+    remove.innerHTML = '<i class="fa fa-trash"></i> 删除';
+    remove.onclick = e => {
+      L.DomEvent.stop(e);
+      this.map.closePopup();
+      this.removeSplitPolygon(poly);
+    };
+
+    return root;
+  }
+
+  removeSplitPolygon = poly => {
+    this.splitGroupLayer().removeLayer(poly.layer);
+    this.splitPolys = this.splitPolys.filter(p => p !== poly);
+    this.refreshSplitState();
+  }
+
+  clearSplitPolygons = () => {
+    this.splitPolys.forEach(poly => this.splitGroupLayer().removeLayer(poly.layer));
+    this.splitPolys = [];
+    this.refreshSplitState();
+  }
+
+  refreshSplitState = () => {
+    this.setState({splitCount: this.splitPolys.length});
+    this.refreshSplitLabels();
+  }
+
+  refreshSplitLabels = () => {
+    this.splitPolys.forEach(poly => {
+      if (poly.layer && poly.layer.setTooltipContent) poly.layer.setTooltipContent(this.splitLabel(poly));
+    });
+  }
+
+  // What each frame will contain for a given buffer.
+  buildSplitPlan = buffer => {
+    const items = this.splitPolys.map(poly => {
+      const members = [];
+      this.exifData.forEach((ed, i) => {
+        if (inPolygonBuffered(ed.gps.latitude, ed.gps.longitude, poly.latlngs, buffer)) members.push(i);
+      });
+      return {
+        id: poly.id,
+        name: poly.name,
+        latlngs: poly.latlngs,
+        members,
+        files: members.map(i => this.exifData[i].image),
+        count: members.length,
+        area: polygonAreaKm2(poly.latlngs),
+        center: polygonCenter(poly.latlngs)
+      };
+    });
+
+    // 相邻范围各自独立筛选，允许照片重复，接边才不会有缝
+    const hits = this.exifData.map(() => 0);
+    items.forEach(item => item.members.forEach(i => { hits[i]++; }));
+
+    return {
+      items,
+      total: this.exifData.length,
+      shared: hits.filter(n => n > 1).length,
+      outside: hits.filter(n => n === 0).length
+    };
+  }
+
+  handleSplitBuffer = buffer => {
+    this.splitBuffer = buffer;
+    this.refreshSplitLabels();
+  }
+
+  showSplitPreview = () => {
+    if (this.state.splitMode) this.exitSplitMode();
+    this.splitDialog.show();
+  }
+
+  handleSplitDone = batches => {
+    this.clearSplitPolygons();
+    this.exitSplitMode();
+    // 范围变回「刚导入」状态的一批批文件：创建任务、上传都交给宿主的正常上传流程
+    this.props.onNewTasks(batches);
+  }
+
+  /* ---------- 渲染 ---------- */
+
+  // 状态条里的按钮不把鼠标事件漏给 Leaflet（拖动/双击缩放），click 仍交给 React
+  stopMapEvents = el => {
+    if (el && !el.dataset.mapEventsStopped){
+      ["mousedown", "dblclick"].forEach(type => el.addEventListener(type, e => e.stopPropagation()));
+      el.dataset.mapEventsStopped = "1";
+    }
+  }
+
+  renderNotice = () => {
+    const {notice} = this.state;
+    return notice ? <span className="map-status-notice">{notice}</span> : "";
+  }
+
+  renderSelectBar = () => {
+    const {selectedCount} = this.state;
+    return (
+      <div className="map-status-bar map-select-bar" ref={this.stopMapEvents}>
+        <span>已选中 <b>{selectedCount}</b> 张</span>
+        <button type="button" className="btn btn-danger btn-xs" disabled={!selectedCount}
+                title="只从本次上传中移除，不会删除硬盘上的文件"
+                onClick={this.removeSelected}>移除所选{selectedCount ? ` (${selectedCount})` : ""}</button>
+        <button type="button" className="btn btn-default btn-xs" disabled={!selectedCount} onClick={this.clearSelection}>清空</button>
+        {this.renderNotice()}
+        <span className="map-status-hint hidden-xs">左键拖拽框选 · 再框一次取消 · 右键拖动平移 · 点照片可单选</span>
+        <button type="button" className="btn btn-success btn-xs" onClick={this.exitSelectMode}>
+          <i className="fa fa-check"></i> 完成
+        </button>
+      </div>
+    );
+  }
+
+  renderSplitBar = () => {
+    const {splitMode, splitCount} = this.state;
+    return (
+      <div className="map-status-bar map-split-bar" ref={this.stopMapEvents}>
+        <span>已画 <b>{splitCount}</b> 个范围</span>
+        {this.renderNotice()}
+        <span className="map-status-hint hidden-xs">{splitMode ? "点击加点 · 双击或右键闭合 · Esc 完成" : "点击范围可改名或删除"}</span>
+        <button type="button" className="btn btn-default btn-xs" onClick={this.toggleSplitMode}>
+          {splitMode ? "完成画框" : (splitCount ? "继续画框" : "画框")}
+        </button>
+        <button type="button" className="btn btn-default btn-xs" disabled={!splitCount} onClick={this.clearSplitPolygons}>清空</button>
+        <button type="button" className="btn btn-primary btn-xs" disabled={!splitCount} onClick={this.showSplitPreview}>预览拆分</button>
+      </div>
+    );
+  }
+
   download = format => {
     let output = "";
     let filename = `images.${format}`;
-    if (format === "geo"){
+    if (format === 'geo'){
       filename = "geo.txt";
     }
 
@@ -450,22 +1002,25 @@ _('Example:'),
   }
 
   render() {
+    const {showLoading, error, selectMode, splitMode, splitCount} = this.state;
+    const showSplitBar = this.canSplit() && (splitMode || splitCount > 0);
+
     return (
-      <div style={{height: "280px"}} className="map-preview">
+      <div style={{height: "280px"}} className="map-preview" ref={(domNode) => (this.rootEl = domNode)}>
         <ErrorMessage bind={[this, 'error']} />
 
-        <Standby 
+        <Standby
             message={_("Plotting GPS locations...")}
-            show={this.state.showLoading}
+            show={showLoading}
             />
 
-        {this.state.error === "" && this.exifData.length > this.MaxImagesPlot ? 
+        {error === "" && this.exifData.length > this.MaxImagesPlot ? 
         <div className="plot-warning btn-warning" title={interpolate(_("For performance reasons, only %(num)s images are plotted"), {num: this.MaxImagesPlot})}>
           <i className="fa fa-exclamation-triangle"></i>
         </div>
         : ""}
 
-        {this.state.error === "" ? <div className="download-control">
+        {error === "" ? <div className="download-control">
           <button title={_("Download")} type="button" className="btn btn-sm btn-secondary dropdown-toggle" data-toggle="dropdown">
             <i className="fa fa-download"></i>
           </button>
@@ -482,10 +1037,22 @@ _('Example:'),
           style={{height: "100%"}}
           ref={(domNode) => (this.container = domNode)}
         >
-          
+          {/* 框选的橡皮筋框，不吃鼠标事件 */}
+          {selectMode ? <div className="map-select-box" ref={(domNode) => (this.boxEl = domNode)} style={{display: "none"}}></div> : ""}
+          {selectMode ? this.renderSelectBar() : ""}
+          {showSplitBar ? this.renderSplitBar() : ""}
         </div>
 
-
+        {this.canSplit() ?
+          <SplitPreviewDialog
+            ref={(domNode) => { this.splitDialog = domNode; }}
+            projectId={this.props.projectId}
+            buildPlan={this.buildSplitPlan}
+            getTaskInfo={this.props.getTaskInfo}
+            onBufferChange={this.handleSplitBuffer}
+            onSplit={this.handleSplitDone}
+            />
+        : ""}
       </div>
     );
   }

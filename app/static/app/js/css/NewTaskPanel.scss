@@ -52,4 +52,74 @@
         margin-top: 0;
         margin-left: 10px;
     }
+
+    // 按框拆分出的批次条：每批一个胶囊按钮，当前批高亮
+    .split-batches{
+        margin: 4px 0 10px;
+        border: 1px solid #d9e2ec;
+        border-radius: 4px;
+        padding: 6px 8px;
+        background: #f6f9fc;
+
+        .split-batches-head{
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            font-size: 95%;
+
+            i{ margin-right: 4px; }
+
+            .split-batches-actions button{ margin-left: 6px; }
+        }
+
+        .split-batches-list{
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .split-batch{
+            display: inline-flex;
+            align-items: center;
+            border: 1px solid #b9c8d8;
+            border-radius: 14px;
+            background: #fff;
+            padding: 3px 10px;
+            font-size: 95%;
+            cursor: pointer;
+
+            &:hover{ border-color: #337ab7; }
+
+            &.active{
+                background: #337ab7;
+                border-color: #337ab7;
+                color: #fff;
+
+                .split-batch-index{
+                    background: #fff;
+                    color: #337ab7;
+                }
+                .split-batch-count{ color: #e8f1fb; }
+            }
+
+            .split-batch-index{
+                display: inline-block;
+                min-width: 18px;
+                text-align: center;
+                border-radius: 9px;
+                background: #337ab7;
+                color: #fff;
+                font-size: 85%;
+                margin-right: 6px;
+                padding: 0 3px;
+            }
+
+            .split-batch-count{
+                color: #78909c;
+                margin-left: 6px;
+                font-size: 90%;
+            }
+        }
+    }
 }

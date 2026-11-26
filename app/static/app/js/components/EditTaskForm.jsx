@@ -28,6 +28,8 @@ class EditTaskForm extends React.Component {
       inReview: PropTypes.bool,
       task: PropTypes.object,
       suggestedTaskName: PropTypes.oneOfType([PropTypes.string, PropTypes.func]),
+      // 拆分批次的任务名：批次切换时跟过去，用户自己输入过名字后就不再覆盖
+      batchName: PropTypes.string,
       getCropPolygon: PropTypes.func,
       getExifData: PropTypes.func,
       getGcpFile: PropTypes.func
@@ -57,6 +59,9 @@ class EditTaskForm extends React.Component {
 
       showTagsField: props.task !== null ? !!props.task.tags.length : false
     };
+
+    // 谁定的任务名：null = 还没人定（自动建议可写入），"user" = 用户输入过（不再覆盖），"batch" = 拆分批次带入（可随批次切换）
+    this.nameSource = null;
 
     this.handleNameChange = this.handleNameChange.bind(this);
     this.handleSelectNode = this.handleSelectNode.bind(this);
@@ -284,10 +289,11 @@ class EditTaskForm extends React.Component {
         this.setState({loadingTaskName: true});
 
         this.props.suggestedTaskName().then(name => {
-            if (this.state.loadingTaskName){
+            if (this.state.loadingTaskName && this.nameSource === null){
+                this.nameSource = "suggestion";
                 this.setState({loadingTaskName: false, name});
             }else{
-                // User started typing its own name
+                // User started typing its own name, or a split batch already set it
             }
         }).catch(e => {
             // Do Nothing
@@ -312,6 +318,13 @@ class EditTaskForm extends React.Component {
   }
 
   componentDidUpdate(prevProps, prevState){
+    // 拆分批次切换：任务名跟到新批次；用户自己输入过名字就不再覆盖。
+    // 放在 formReady 判断之前：表单还在加载节点/预设时批次也可能已经切换了
+    if (prevProps.batchName !== this.props.batchName && this.props.batchName !== undefined && this.nameSource !== "user"){
+        this.nameSource = "batch";
+        this.setState({name: this.props.batchName});
+    }
+
     // Monitor changes of certain form items (user driven)
     // and fire event when appropriate
     if (!this.formReady()) return;
@@ -329,6 +342,7 @@ class EditTaskForm extends React.Component {
   }
 
   handleNameChange(e){
+    this.nameSource = "user";
     this.setState({name: e.target.value, loadingTaskName: false});
   }
 

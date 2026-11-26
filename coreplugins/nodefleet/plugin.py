@@ -188,8 +188,10 @@ class Plugin(PluginBase):
 
     def include_js_files(self):
         # 用文件 mtime 作版本号：脚本一改，浏览器缓存自动失效
+        # 照片剔除 / 按框分任务已做进前端 MapPreview 组件（改前端源码、需重新构建 bundle），
+        # 不再靠注入脚本去改宿主组件的内部状态。
         result = []
-        for name in ('folder_upload.js', 'photo_exclude.js', 'task_split.js'):
+        for name in ('folder_upload.js',):
             try:
                 version = int(os.path.getmtime(self.get_path('public', name)))
             except OSError:
