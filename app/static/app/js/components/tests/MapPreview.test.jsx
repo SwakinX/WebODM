@@ -129,7 +129,7 @@ describe('<MapPreview />', () => {
     expect(buttons(split)).toBe(1);
   });
 
-  it('「只留正射」：一键移除云台倾角超过阈值的照片', async () => {
+  it('「只留正射」：对话框里改阈值实时刷新统计，确认后精确移除', async () => {
     const nadir = photo("nadir.jpg", 30.000, 110.000, 1000, 0, -90),
           tilt60 = photo("tilt60.jpg", 30.001, 110.001, 2000, 0, -60),
           tilt45 = photo("tilt45.jpg", 30.002, 110.002, 3000, 0, -45),
@@ -140,41 +140,50 @@ describe('<MapPreview />', () => {
     await flush();
     const mp = wrapper.instance();
 
-    const savedPrompt = window.prompt, savedConfirm = window.confirm;
-    try {
-      window.prompt = jest.fn(() => null);            // 用户取消输入阈值
-      mp.removeTiltedButton();
-      expect(removed).toEqual([]);
+    mp.removeTiltedButton();                        // 打开对话框（有倾角数据）
+    const dlg = mp.tiltDialog;
+    expect(dlg.formDialog.state.showModal).toBe(true);
 
-      window.prompt = jest.fn(() => "15");
-      window.confirm = jest.fn(() => false);          // 用户取消确认
-      mp.removeTiltedButton();
-      expect(removed).toEqual([]);
+    // 默认阈值 15：统计实时显示 -60/-45 将被移除
+    expect(wrapper.text()).toContain("将移除 2 张");
+    expect(wrapper.text()).toContain("保留 2 张");
+    expect(wrapper.text()).toContain("无倾角数据 1 张");
+    expect(dlg.formDialog.props.saveLabel).toBe("去除 2 张");
 
-      window.confirm = jest.fn(() => true);           // 确认：-60/-45 都超过 15°，-90 与无 XMP 保留
-      mp.removeTiltedButton();
-      expect(removed).toEqual([[tilt60, tilt45]]);
-    } finally {
-      window.prompt = savedPrompt;
-      window.confirm = savedConfirm;
+    // 阈值收紧到 40°：统计和按钮文字跟着变
+    dlg.setState({threshold: 40});
+    expect(wrapper.text()).toContain("将移除 1 张");
+    expect(dlg.formDialog.props.saveLabel).toBe("去除 1 张");
+
+    // 提交：只移除 -45（tilt 45 > 40）
+    dlg.formDialog.handleSave({preventDefault() {}});
+    for (let i = 0; i < 100 && dlg.formDialog.state.showModal; i++){
+      await new Promise(resolve => setTimeout(resolve, 5));
     }
-
-    // 阈值收紧：5° 时 -60 也去掉，只留正下
-    const onlyNadir = [photo("n2.jpg", 30.010, 110.010, 5000, 0, -90),
-                       photo("t2.jpg", 30.011, 110.011, 6000, 0, -60)];
-    const removed2 = [];
-    const wrapper2 = mountPreview({getFiles: () => onlyNadir, onRemoveFiles: files => removed2.push(files)});
-    await flush();
-    const savedPrompt2 = window.prompt, savedConfirm2 = window.confirm;
-    window.prompt = jest.fn(() => "5");
-    window.confirm = jest.fn(() => true);
-    wrapper2.instance().removeTiltedButton();
-    window.prompt = savedPrompt2;
-    window.confirm = savedConfirm2;
-    expect(removed2).toEqual([[onlyNadir[1]]]);
+    expect(removed).toEqual([[tilt45]]);
+    expect(dlg.formDialog.state.showModal).toBe(false);
   });
 
-  it('「只留正射」：照片没有云台倾角数据时提示而不动队列', async () => {
+  it('「只留正射」：阈值下没有照片时提交在对话框里报错，不碰队列', async () => {
+    const nadir = photo("nadir.jpg", 30.000, 110.000, 1000, 0, -90);
+    const removed = [];
+    const wrapper = mountPreview({getFiles: () => [nadir], onRemoveFiles: files => removed.push(files)});
+    await flush();
+    const mp = wrapper.instance();
+
+    mp.removeTiltedButton();
+    const dlg = mp.tiltDialog;
+    expect(dlg.formDialog.state.showModal).toBe(true);
+    expect(wrapper.text()).toContain("将移除 0 张");
+
+    dlg.formDialog.handleSave({preventDefault() {}});
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(dlg.formDialog.state.showModal).toBe(true);      // 报错留在对话框里
+    expect(dlg.formDialog.state.error).toContain("没有倾角大于 15°");
+    expect(removed).toEqual([]);
+  });
+
+  it('「只留正射」：照片没有云台倾角数据时按钮只提示，不出对话框', async () => {
     const a = photo("a.jpg", 30.000, 110.000, 1000);
     const removed = [];
     const wrapper = mountPreview({getFiles: () => [a], onRemoveFiles: files => removed.push(files)});
@@ -188,6 +197,32 @@ describe('<MapPreview />', () => {
 
     expect(removed).toEqual([]);
     expect(notices[notices.length - 1]).toContain("云台倾角");
+    expect(wrapper.instance().tiltDialog.formDialog.state.showModal).toBe(false);
+  });
+
+  it('范围改名走对话框而不是原生 prompt', async () => {
+    const wrapper = mountPreview({getFiles: () => [], projectId: 7, getTaskInfo: () => ({})});
+    await flush();
+    const mp = wrapper.instance();
+    const poly = {id: 1, name: "范围 1", latlngs: FRAME};
+
+    mp.renameDialog.show(poly);
+    expect(mp.renameDialog.formDialog.state.showModal).toBe(true);
+    expect(mp.renameDialog.state.name).toBe("范围 1");
+
+    mp.renameDialog.setState({name: "  东测区  "});
+    mp.renameDialog.formDialog.handleSave({preventDefault() {}});
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(poly.name).toBe("东测区");                       // 首尾空白裁掉
+    expect(mp.renameDialog.formDialog.state.showModal).toBe(false);
+
+    // 空名字报错留在对话框里
+    mp.renameDialog.show(poly);
+    mp.renameDialog.setState({name: "   "});
+    mp.renameDialog.formDialog.handleSave({preventDefault() {}});
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(poly.name).toBe("东测区");
+    expect(mp.renameDialog.formDialog.state.error).toContain("不能为空");
   });
 
   it('marks selected photos in red and hands them to the host for removal', async () => {

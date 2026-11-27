@@ -13,6 +13,8 @@ import { _, interpolate } from '../classes/gettext';
 import CropButton from './CropButton';
 import MapToolsControl from './MapToolsControl';
 import SplitPreviewDialog from './SplitPreviewDialog';
+import TiltRemoveDialog from './TiltRemoveDialog';
+import RenameDialog from './RenameDialog';
 import ExifStore from '../classes/ExifStore';
 import { inPolygonBuffered, polygonAreaKm2, polygonCenter } from '../classes/PolygonUtils';
 import 'leaflet-fullscreen/dist/Leaflet.fullscreen';
@@ -709,31 +711,39 @@ _('Example:'),
   }
 
   // 只留正射：一键去除与铅垂方向夹角超过阈值的倾斜照片（按云台俯仰角判定）。
-  // 阈值可在弹出的输入框里改；确认后走与「移除所选」相同的宿主路径
+  // 打开对话框选阈值并确认，替代原生 prompt/confirm
   removeTiltedButton = () => {
-    const withTilt = this.exifData.filter(ed => ed.tilt !== null && ed.tilt !== undefined);
-    if (!withTilt.length){
+    const info = this.getTiltInfo(15);
+    if (!info.hasTiltData){
       this.showNotice("照片不含云台倾角信息（DJI XMP），无法按倾角剔除");
       return;
     }
+    this.tiltDialog.show();
+  }
 
-    const input = window.prompt("去除与铅垂方向夹角大于此值（度）的照片，保留更接近正下方的：", "15");
-    if (input === null) return;
-    const threshold = Math.max(0, Math.min(90, parseFloat(input) || 0));
+  // 对话框实时统计：某阈值下将移除/保留多少张（含无倾角数据的照片，永远保留）
+  getTiltInfo = threshold => {
+    const withTilt = this.exifData.filter(ed => ed.tilt !== null && ed.tilt !== undefined);
+    const tilted = withTilt.filter(ed => ed.tilt > threshold);
+    return {
+      hasTiltData: withTilt.length > 0,
+      tiltedCount: tilted.length,
+      keptCount: this.exifData.length - tilted.length,
+      unknownCount: this.exifData.length - withTilt.length,
+      tiltedFiles: tilted.map(ed => ed.image)
+    };
+  }
 
-    const tilted = this.exifData.filter(ed => ed.tilt !== null && ed.tilt > threshold).map(ed => ed.image);
-    if (!tilted.length){
-      this.showNotice(`没有倾角大于 ${threshold}° 的照片`);
-      return;
-    }
+  onTiltConfirmed = (tiltedFiles, threshold) => {
+    this.props.onRemoveFiles(tiltedFiles);
+    this.showNotice(`已移除 ${tiltedFiles.length} 张倾角大于 ${threshold}° 的照片`);
+  }
 
-    const kept = this.exifData.length - tilted.length;
-    if (!window.confirm(`将移除 ${tilted.length} 张倾角大于 ${threshold}° 的照片（保留 ${kept} 张）。只从本次上传移除，硬盘文件不受影响。确定？`)){
-      return;
-    }
-
-    this.props.onRemoveFiles(tilted);
-    this.showNotice(`已移除 ${tilted.length} 张倾角大于 ${threshold}° 的照片`);
+  // 范围改名（对话框回调）：改完刷新标签并收起气泡
+  handleRename = (poly, name) => {
+    poly.name = name;
+    this.map.closePopup();
+    this.refreshSplitState();
   }
 
   showNotice = msg => {
@@ -844,14 +854,7 @@ _('Example:'),
     rename.innerHTML = '<i class="far fa-edit"></i> 改名';
     rename.onclick = e => {
       L.DomEvent.stop(e);
-      const name = window.prompt("范围名称", poly.name);
-      if (name === null) return;
-      const trimmed = name.trim();
-      if (trimmed){
-        poly.name = trimmed.slice(0, 40);
-        this.map.closePopup();
-        this.refreshSplitState();
-      }
+      this.renameDialog.show(poly);
     };
 
     const remove = L.DomUtil.create('a', '', root);
@@ -1081,6 +1084,24 @@ _('Example:'),
             getTaskInfo={this.props.getTaskInfo}
             onBufferChange={this.handleSplitBuffer}
             onSplit={this.handleSplitDone}
+            />
+        : ""}
+
+        {!!this.props.onRemoveFiles ?
+          <TiltRemoveDialog
+            ref={(domNode) => { this.tiltDialog = domNode; }}
+            getTiltInfo={this.getTiltInfo}
+            onConfirm={this.onTiltConfirmed}
+            />
+        : ""}
+
+        {this.canSplit() ?
+          <RenameDialog
+            ref={(domNode) => { this.renameDialog = domNode; }}
+            title="范围名称"
+            label="范围名"
+            maxLength={40}
+            onRename={this.handleRename}
             />
         : ""}
       </div>
