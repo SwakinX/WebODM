@@ -60,4 +60,17 @@ describe('ExifStore', () => {
     store.set(a, Object.assign(gps(1, 2, 1), {GPSAltitude: 123.4}));
     expect(store.entries([a]).entries[0].gps.altitude).toBe(123.4);
   });
+
+  it('derives the tilt from the DJI gimbal pitch (-90 = straight down), or null without XMP', () => {
+    const store = new ExifStore();
+    const nadir = photo("nadir.jpg"), oblique = photo("oblique.jpg"), noXmp = photo("no-xmp.jpg");
+    store.set(nadir, Object.assign(gps(1, 1, 1), {GimbalPitchDegree: -90}));      // 正下
+    store.set(oblique, Object.assign(gps(2, 2, 2), {GimbalPitchDegree: -55}));    // 倾斜 35°
+    store.set(noXmp, gps(3, 3, 3));                                               // 无 XMP
+
+    const [eNadir, eOblique, eNoXmp] = store.entries([nadir, oblique, noXmp]).entries;
+    expect(eNadir.tilt).toBe(0);
+    expect(eOblique.tilt).toBe(35);
+    expect(eNoXmp.tilt).toBe(null);
+  });
 });

@@ -28,12 +28,16 @@ L.PosAnimation.prototype.run = function (el, newPos, duration, easeLinearity) {
 
 // Photos that are not Blobs are read through parseExif(); every read is counted.
 // parseIn > 0 makes the read slow, to exercise loads that overlap in time.
-const photo = (name, lat, lng, ts, parseIn = 0) => {
+// pitch (optional) simulates the DJI gimbal pitch from XMP (-90 = straight down).
+const photo = (name, lat, lng, ts, parseIn = 0, pitch) => {
   const p = {name, type: "image/jpeg", size: 1000, parses: 0};
   p.parseExif = () => {
     p.parses++;
-    return new Promise(resolve => setTimeout(() =>
-      resolve({latitude: lat, longitude: lng, DateTimeOriginal: new Date(ts)}), parseIn));
+    return new Promise(resolve => setTimeout(() => {
+      const exif = {latitude: lat, longitude: lng, DateTimeOriginal: new Date(ts)};
+      if (pitch !== undefined) exif.GimbalPitchDegree = pitch;
+      resolve(exif);
+    }, parseIn));
   };
   return p;
 };
@@ -119,10 +123,71 @@ describe('<MapPreview />', () => {
     expect(buttons(bare)).toBe(0);
 
     const remove = mountPreview({getFiles: () => [], onRemoveFiles: () => {}}).instance();
-    expect(buttons(remove)).toBe(1);
+    expect(buttons(remove)).toBe(2);    // 剔除 + 只留正射（去倾斜）
 
     const split = mountPreview({getFiles: () => [], projectId: 7, getTaskInfo: () => ({})}).instance();
     expect(buttons(split)).toBe(1);
+  });
+
+  it('「只留正射」：一键移除云台倾角超过阈值的照片', async () => {
+    const nadir = photo("nadir.jpg", 30.000, 110.000, 1000, 0, -90),
+          tilt60 = photo("tilt60.jpg", 30.001, 110.001, 2000, 0, -60),
+          tilt45 = photo("tilt45.jpg", 30.002, 110.002, 3000, 0, -45),
+          noXmp = photo("noxmp.jpg", 30.003, 110.003, 4000);
+    const removed = [];
+    const wrapper = mountPreview({getFiles: () => [nadir, tilt60, tilt45, noXmp],
+      onRemoveFiles: files => removed.push(files)});
+    await flush();
+    const mp = wrapper.instance();
+
+    const savedPrompt = window.prompt, savedConfirm = window.confirm;
+    try {
+      window.prompt = jest.fn(() => null);            // 用户取消输入阈值
+      mp.removeTiltedButton();
+      expect(removed).toEqual([]);
+
+      window.prompt = jest.fn(() => "15");
+      window.confirm = jest.fn(() => false);          // 用户取消确认
+      mp.removeTiltedButton();
+      expect(removed).toEqual([]);
+
+      window.confirm = jest.fn(() => true);           // 确认：-60/-45 都超过 15°，-90 与无 XMP 保留
+      mp.removeTiltedButton();
+      expect(removed).toEqual([[tilt60, tilt45]]);
+    } finally {
+      window.prompt = savedPrompt;
+      window.confirm = savedConfirm;
+    }
+
+    // 阈值收紧：5° 时 -60 也去掉，只留正下
+    const onlyNadir = [photo("n2.jpg", 30.010, 110.010, 5000, 0, -90),
+                       photo("t2.jpg", 30.011, 110.011, 6000, 0, -60)];
+    const removed2 = [];
+    const wrapper2 = mountPreview({getFiles: () => onlyNadir, onRemoveFiles: files => removed2.push(files)});
+    await flush();
+    const savedPrompt2 = window.prompt, savedConfirm2 = window.confirm;
+    window.prompt = jest.fn(() => "5");
+    window.confirm = jest.fn(() => true);
+    wrapper2.instance().removeTiltedButton();
+    window.prompt = savedPrompt2;
+    window.confirm = savedConfirm2;
+    expect(removed2).toEqual([[onlyNadir[1]]]);
+  });
+
+  it('「只留正射」：照片没有云台倾角数据时提示而不动队列', async () => {
+    const a = photo("a.jpg", 30.000, 110.000, 1000);
+    const removed = [];
+    const wrapper = mountPreview({getFiles: () => [a], onRemoveFiles: files => removed.push(files)});
+    await flush();
+
+    const savedNotice = wrapper.instance().showNotice;
+    const notices = [];
+    wrapper.instance().showNotice = msg => notices.push(msg);
+    wrapper.instance().removeTiltedButton();
+    wrapper.instance().showNotice = savedNotice;
+
+    expect(removed).toEqual([]);
+    expect(notices[notices.length - 1]).toContain("云台倾角");
   });
 
   it('marks selected photos in red and hands them to the host for removal', async () => {

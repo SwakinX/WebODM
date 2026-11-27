@@ -17,13 +17,18 @@ export default class ExifStore {
         }
 
         const dateTime = exif.DateTimeOriginal;
+        // 云台俯仰角（DJI 写在 XMP，-90 = 正下）：与铅垂的夹角，供「只留正射」一键剔除
+        const tilt = exif.GimbalPitchDegree !== undefined && exif.GimbalPitchDegree !== null
+            ? Math.abs(exif.GimbalPitchDegree + 90)
+            : null;
         const entry = {
             gps: {
                 latitude: exif.latitude,
                 longitude: exif.longitude,
                 altitude: exif.GPSAltitude !== undefined ? exif.GPSAltitude : null,
             },
-            timestamp: dateTime && dateTime.getTime ? dateTime.getTime() : null
+            timestamp: dateTime && dateTime.getTime ? dateTime.getTime() : null,
+            tilt
         };
         this.cache.set(file, entry);
         return entry;

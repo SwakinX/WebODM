@@ -23,11 +23,12 @@ class MapTools extends React.Component {
     splitMode: PropTypes.bool,
     splitCount: PropTypes.number,
     onToggleSelect: PropTypes.func,
-    onToggleSplit: PropTypes.func
+    onToggleSplit: PropTypes.func,
+    onRemoveTilted: PropTypes.func       // one-click: remove photos with a large gimbal tilt
   };
 
   render(){
-    const { canRemove, canSplit, selectMode, splitMode, splitCount, onToggleSelect, onToggleSplit } = this.props;
+    const { canRemove, canSplit, selectMode, splitMode, splitCount, onToggleSelect, onToggleSplit, onRemoveTilted } = this.props;
 
     return (<div>
       {canRemove ?
@@ -35,6 +36,12 @@ class MapTools extends React.Component {
             title={selectMode ? "完成照片剔除" : "剔除照片：框选混入本项目的照片，上传前移除"}
             onClick={onToggleSelect}
             className={"leaflet-bar-part theme-secondary" + (selectMode ? " selected" : "")}><i className="fa fa-trash"></i></a>
+      : ""}
+      {canRemove && onRemoveTilted ?
+        <a href="javascript:void(0);"
+            title="只留正射：一键去除云台倾角大的照片（倾斜拍照时 DOM 会拉花）"
+            onClick={onRemoveTilted}
+            className="leaflet-bar-part theme-secondary"><i className="fa fa-angle-double-down"></i></a>
       : ""}
       {canSplit ?
         <a href="javascript:void(0);"

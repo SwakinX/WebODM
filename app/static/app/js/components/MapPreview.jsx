@@ -25,7 +25,8 @@ const EXIF_OPTIONS = {
     exif: [0x9003],
     gps: [0x0001, 0x0002, 0x0003, 0x0004, 0x0005, 0x0006],
     interop: false,
-    ifd1: false // thumbnail
+    ifd1: false, // thumbnail
+    xmp: true    // 云台俯仰角（drone-dji:GimbalPitchDegree），「只留正射」要用
 };
 
 const NORMAL_STYLE = {color: "#fcfcff", fillColor: "#4b96f3"};
@@ -484,7 +485,8 @@ _('Example:'),
       splitMode: this.state.splitMode,
       splitCount: this.state.splitCount,
       onToggleSelect: this.toggleSelectMode,
-      onToggleSplit: this.toggleSplitMode
+      onToggleSplit: this.toggleSplitMode,
+      onRemoveTilted: this.removeTiltedButton
     });
   }
 
@@ -704,6 +706,34 @@ _('Example:'),
     // 宿主把照片移出上传队列后更新文件列表，地图随之重画
     this.props.onRemoveFiles(files);
     this.showNotice(`已移除 ${files.length} 张`);
+  }
+
+  // 只留正射：一键去除与铅垂方向夹角超过阈值的倾斜照片（按云台俯仰角判定）。
+  // 阈值可在弹出的输入框里改；确认后走与「移除所选」相同的宿主路径
+  removeTiltedButton = () => {
+    const withTilt = this.exifData.filter(ed => ed.tilt !== null && ed.tilt !== undefined);
+    if (!withTilt.length){
+      this.showNotice("照片不含云台倾角信息（DJI XMP），无法按倾角剔除");
+      return;
+    }
+
+    const input = window.prompt("去除与铅垂方向夹角大于此值（度）的照片，保留更接近正下方的：", "15");
+    if (input === null) return;
+    const threshold = Math.max(0, Math.min(90, parseFloat(input) || 0));
+
+    const tilted = this.exifData.filter(ed => ed.tilt !== null && ed.tilt > threshold).map(ed => ed.image);
+    if (!tilted.length){
+      this.showNotice(`没有倾角大于 ${threshold}° 的照片`);
+      return;
+    }
+
+    const kept = this.exifData.length - tilted.length;
+    if (!window.confirm(`将移除 ${tilted.length} 张倾角大于 ${threshold}° 的照片（保留 ${kept} 张）。只从本次上传移除，硬盘文件不受影响。确定？`)){
+      return;
+    }
+
+    this.props.onRemoveFiles(tilted);
+    this.showNotice(`已移除 ${tilted.length} 张倾角大于 ${threshold}° 的照片`);
   }
 
   showNotice = msg => {
