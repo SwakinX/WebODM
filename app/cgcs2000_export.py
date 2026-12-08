@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-CGCS2000 (Gauss-Kruger, zone-prefixed easting) exporter for WebODM task assets.
+CGCS2000 (Gauss-Kruger) exporter for WebODM task assets.
 
 Design notes:
  - No Django imports at module level: this file can be tested with a plain
@@ -8,9 +8,12 @@ Design notes:
  - Only GeoTIFF assets are reprojected: orthophoto.tif, dsm.tif, dtm.tif.
    Missing assets are skipped silently (a task may not produce all of them).
  - Output keeps the UI naming hierarchy: <out>/<project name>/<task name>/<file>.
- - Zone-prefixed CGCS2000 GK definitions are used, whose false easting is
-   Z * 1,000,000 + 500,000. The CM variants (4502..4512 / 4534..4554) are
-   deliberately NOT used because their easting has no zone prefix.
+ - Two GK easting conventions are supported via `easting`:
+     * "cm"   (default since 2026-12-08): CM variants, EPSG 4534..4554 for
+       3-degree / 4502..4512 for 6-degree. False easting = 500,000 with **no
+       zone prefix** — this is what the client asked for ("不带带号").
+     * "zone": zone-prefixed variants, EPSG 4513..4533 / 4491..4501, false
+       easting = Z * 1,000,000 + 500,000.
 """
 
 from __future__ import print_function
@@ -97,14 +100,32 @@ def compute_zone(longitude, band=3):
     return int(math.floor(lon / 3.0 + 0.5))                    # 25..45
 
 
-def epsg_for_zone(zone, band=3):
+EASTING_MODES = ("cm", "zone")
+AUTO_EPSG_PREFIX = "cgcs2000-3deg-"
+
+
+def normalize_easting(value):
+    """Accept None / 'CM' / 'zone' / '带号' variants; default to cm (no zone prefix)."""
+    text = str(value or "").strip().lower()
+    if text in ("zone", "带号", "with-zone", "zoned", "prefix"):
+        return "zone"
+    return "cm"
+
+
+def epsg_for_zone(zone, band=3, easting="cm"):
+    """EPSG code for a GK zone.
+
+    easting="cm"  -> CM variants, no zone prefix (default)
+    easting="zone" -> zone-prefixed variants
+    """
+    easting = normalize_easting(easting)
     if band == 6:
         if not (13 <= zone <= 23):
             raise ValueError("6-degree zone must be 13..23 (got %s)" % zone)
-        return zone + 4478                                      # EPSG 4491..4501
+        return zone + (4478 if easting == "zone" else 4489)   # 4491..4501 / 4502..4512
     if not (25 <= zone <= 45):
         raise ValueError("3-degree zone must be 25..45 (got %s)" % zone)
-    return zone + 4488                                          # EPSG 4513..4533
+    return zone + (4488 if easting == "zone" else 4509)       # 4513..4533 / 4534..4554
 
 
 def find_gdalwarp(explicit=None):
@@ -190,8 +211,21 @@ def raster_info(path):
                 "centre_lon": centre_lon, "nodata": nodata}
 
 
+def auto_epsg_for_raster(path, easting="cm", band=3):
+    """Resolve the CGCS2000 GK EPSG for a raster from its centre longitude.
+
+    Used by the interactive export dialog, where the user picks
+    "CGCS2000 3-degree (auto)" instead of a fixed EPSG code.
+    """
+    info = raster_info(path)
+    if info.get("centre_lon") is None:
+        raise ValueError("cannot determine raster centre longitude")
+    zone = compute_zone(info["centre_lon"], band)
+    return epsg_for_zone(zone, band, easting), zone, info["centre_lon"]
+
+
 def convert_tif(src_path, dst_path, band=3, zone="auto", resample="bilinear",
-                force=False, gdalwarp=None):
+                force=False, gdalwarp=None, easting="cm"):
     """Reproject one GeoTIFF. Returns a status dict; never raises on bad data."""
     if not os.path.isfile(src_path):
         return {"status": "missing", "src": src_path}
@@ -211,7 +245,7 @@ def convert_tif(src_path, dst_path, band=3, zone="auto", resample="bilinear",
 
     try:
         z = compute_zone(info["centre_lon"], band) if zone == "auto" else int(zone)
-        dst_epsg = epsg_for_zone(z, band)
+        dst_epsg = epsg_for_zone(z, band, easting)
         tool = find_gdalwarp(gdalwarp)
     except Exception as exc:
         return {"status": "failed", "src": src_path, "error": str(exc)}
@@ -224,6 +258,14 @@ def convert_tif(src_path, dst_path, band=3, zone="auto", resample="bilinear",
             os.remove(tmp)
         except OSError:
             pass
+    # 覆盖重导时旧金字塔/辅助文件必须一起清掉，否则 GDAL 可能优先读旧的 .ovr
+    for sidecar in (".ovr", ".aux.xml", ".tmp.tif.aux.xml"):
+        stale = dst_path + sidecar
+        if os.path.exists(stale):
+            try:
+                os.remove(stale)
+            except OSError:
+                pass
 
     cmd = [tool, "-t_srs", "EPSG:%d" % dst_epsg, "-r", resample,
            "-co", "COMPRESS=DEFLATE", "-co", "TILED=YES",
@@ -251,13 +293,13 @@ def convert_tif(src_path, dst_path, band=3, zone="auto", resample="bilinear",
     os.replace(tmp, dst_path)
     return {"status": "converted", "src": src_path, "dst": dst_path,
             "src_epsg": info["epsg"], "dst_epsg": dst_epsg,
-            "zone": z, "band": band,
+            "zone": z, "band": band, "easting": normalize_easting(easting),
             "centre_lon": round(info["centre_lon"], 6)}
 
 
 def export_asset_dir(asset_dir, project_name, task_name, out_root,
                      band=3, zone="auto", resample="bilinear", force=False,
-                     gdalwarp=None):
+                     gdalwarp=None, easting="cm"):
     """Export all available TIF assets of one task, keeping the UI name hierarchy."""
     project_dir = safe_name(project_name, "project")
     task_dir = safe_name(task_name, "task")
@@ -277,7 +319,7 @@ def export_asset_dir(asset_dir, project_name, task_name, out_root,
             continue
         result = convert_tif(src, os.path.join(dest_dir, filename), band=band,
                              zone=zone, resample=resample, force=force,
-                             gdalwarp=gdalwarp)
+                             gdalwarp=gdalwarp, easting=easting)
         result["file"] = filename
         result["source"] = src
         # 只有 DOM 需要金字塔：等值面（DSM/DTM）按块读取，建了纯属浪费空间
@@ -294,6 +336,7 @@ def export_asset_dir(asset_dir, project_name, task_name, out_root,
         "source_asset_dir": asset_dir,
         "band_degrees": band,
         "zone_mode": zone,
+        "easting_mode": normalize_easting(easting),
         "assets": results,
     }
     try:
@@ -308,7 +351,7 @@ def export_asset_dir(asset_dir, project_name, task_name, out_root,
 
 def export_package(media_root, out_root, name_lookup=None, band=3, zone="auto",
                    resample="bilinear", force=False, gdalwarp=None,
-                   project_filter=None, task_filter=None):
+                   project_filter=None, task_filter=None, easting="cm"):
     """Scan <media_root>/project/*/task/*/assets and export every TIF asset."""
     projects_root = os.path.join(media_root, "project")
     if not os.path.isdir(projects_root):
@@ -349,14 +392,16 @@ def export_package(media_root, out_root, name_lookup=None, band=3, zone="auto",
             used_names[key] = True
             tasks_report.append(export_asset_dir(
                 asset_dir, safe_p, safe_t, out_root, band=band, zone=zone,
-                resample=resample, force=force, gdalwarp=gdalwarp))
+                resample=resample, force=force, gdalwarp=gdalwarp,
+                easting=easting))
 
     counts = {}
     for task in tasks_report:
         for item in task["assets"]:
             counts[item["status"]] = counts.get(item["status"], 0) + 1
     report = {"out_root": out_root, "band_degrees": band,
-              "zone_mode": zone, "summary": counts, "tasks": tasks_report}
+              "zone_mode": zone, "easting_mode": normalize_easting(easting),
+              "summary": counts, "tasks": tasks_report}
     try:
         with open(os.path.join(out_root, "export_report.json"), "w",
                   encoding="utf-8") as handle:
@@ -388,13 +433,15 @@ def schedule_export_for_task(task):
     zone = getattr(settings, "CGCS2000_EXPORT_ZONE", "auto")
     resample = getattr(settings, "CGCS2000_EXPORT_RESAMPLE", "bilinear")
     force = bool(getattr(settings, "CGCS2000_EXPORT_FORCE", False))
+    easting = getattr(settings, "CGCS2000_EXPORT_EASTING", "cm")
     gdalwarp = getattr(settings, "CGCS2000_GDALWARP", "")
 
     def _run():
         try:
             export_asset_dir(asset_dir, project_name, task_name, out_root,
                              band=band, zone=zone, resample=resample,
-                             force=force, gdalwarp=gdalwarp or None)
+                             force=force, gdalwarp=gdalwarp or None,
+                             easting=easting)
         except Exception as exc:
             print("CGCS2000 export failed for task %s: %s" % (task.id, exc))
             traceback.print_exc()

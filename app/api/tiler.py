@@ -28,6 +28,7 @@ from app.geoutils import geom_transform_wkt_bbox, get_rasterio_to_meters_factor,
 from rest_framework import exceptions
 from rest_framework.response import Response
 from worker.tasks import export_raster, export_pointcloud
+from app.cgcs2000_export import AUTO_EPSG_PREFIX, auto_epsg_for_raster
 from django.utils.translation import gettext as _
 import warnings
 import math
@@ -628,6 +629,12 @@ class Export(TaskNestedView):
         export_format = request.data.get('format', 'laz' if asset_type == 'georeferenced_model' else 'gtiff')
         epsg = request.data.get('epsg')
         proj = request.data.get('proj')
+        # Pseudo EPSG values from the UI: resolve the GK zone/CM from the
+        # raster's centre longitude (see app.cgcs2000_export).
+        epsg_auto = None
+        if isinstance(epsg, str) and epsg.startswith(AUTO_EPSG_PREFIX):
+            epsg_auto = 'zone' if epsg.endswith('-zone') else 'cm'
+            epsg = None
         color_map = request.data.get('color_map')
         hillshade = request.data.get('hillshade')
         resample = request.data.get('resample', 0)
@@ -730,6 +737,17 @@ class Export(TaskNestedView):
 
         if not os.path.isfile(url):
             raise exceptions.NotFound()
+
+        if epsg_auto is not None:
+            if asset_type == 'georeferenced_model':
+                raise exceptions.ValidationError(
+                    _("CGCS2000 auto zone is only supported for raster assets"))
+            try:
+                epsg, _zone, _lon = auto_epsg_for_raster(url, epsg_auto)
+            except Exception as e:
+                raise exceptions.ValidationError(
+                    _("Cannot resolve CGCS2000 zone: %(error)s") % {'error': str(e)})
+            proj = None
 
         if epsg is not None and (task.epsg is None and task.wkt is None):
             raise exceptions.ValidationError(_("Cannot use epsg on non-georeferenced dataset"))

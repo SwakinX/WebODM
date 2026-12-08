@@ -1,8 +1,10 @@
-# 成果导出：带带号 CGCS2000 投影
+# 成果导出：CGCS2000 3 度带投影（默认不带带号）
 
 ## 1. 功能概述
 
-任务完成时自动把 GeoTIFF 成果重投影为 **CGCS2000 高斯克吕格（东坐标带带号）**，按 UI 上的项目/任务名称分层保存到指定目录；也可随时用命令补导已有成果。
+任务完成时自动把 GeoTIFF 成果重投影为 **CGCS2000 高斯克吕格 3 度带**，按 UI 上的项目/任务名称分层保存到指定目录；也可随时用命令补导已有成果。
+
+**东坐标口径（2026-12-08 起）**：默认 `easting=cm`，即**不带带号**的中央经线版（东坐标以 500000 为基数）；需要带号前缀时用 `easting=zone`。两者可通过配置或命令行切换。
 
 - 只处理 `orthophoto.tif` / `dsm.tif` / `dtm.tif`，其中 orthophoto 转换后顺带建金字塔
 - 其它资产（LAZ、GLB、GPKG 等）不处理；某个 tif 不存在时静默跳过
@@ -28,16 +30,23 @@
 
 ## 3. 带号与 EPSG 映射
 
-| 分带 | 带号计算 | EPSG | false_easting |
-| --- | --- | --- | --- |
-| 3 度带（默认） | `Z = round(中心经度 / 3)` | `Z + 4488`（4513–4533） | `Z × 10⁶ + 500000` |
-| 6 度带 | `Z = floor(中心经度 / 6) + 1` | `Z + 4478`（4491–4501） | `Z × 10⁶ + 500000` |
+| 分带 | 东坐标口径 | 带号计算 | EPSG | false_easting |
+| --- | --- | --- | --- | --- |
+| 3 度带（默认） | **cm（不带带号，默认）** | `Z = round(中心经度 / 3)` | `Z + 4509`（4534–4554） | `500000` |
+| 3 度带 | zone（带号前缀） | 同上 | `Z + 4488`（4513–4533） | `Z × 10⁶ + 500000` |
+| 6 度带 | cm | `Z = floor(中心经度 / 6) + 1` | `Z + 4489`（4502–4512） | `500000` |
+| 6 度带 | zone | 同上 | `Z + 4478`（4491–4501） | `Z × 10⁶ + 500000` |
 
-- 使用 zone 版定义，**东坐标含带号前缀**；CM 版（4502–4512 / 4534–4554）的 false_easting 只有 500000，不带带号，不要用
+- 默认使用 CM 版定义（**东坐标不带带号**）；`easting=zone` 时改回 zone 版（东坐标含带号前缀）。两版几何一致，只是东坐标差 `带号×10⁶`
 - 源 CRS 由 rasterio 从 GeoTIFF 读取，中心经度统一换算到 EPSG:4326 后计算
 - CGCS2000 与 WGS84 在 PROJ 中默认按无基准偏移处理；如需严格七参数转换，需另行提供参数
 
-实例：真实项目源为 EPSG:32648（UTM 48N），中心经度 `105.6407°E` → 3 度带 35 带 → `EPSG:4523`，东坐标 `35562208.76`。
+实例：真实项目源为 EPSG:32648（UTM 48N），中心经度 `105.6407°E` → 3 度带 35 带：
+
+- `easting=cm`（默认）→ `EPSG:4544`，东坐标 `562208.76`（≈ 原带号版 - 35000000）
+- `easting=zone` → `EPSG:4523`，东坐标 `35562208.76`
+
+2026-12-08 实测（中浅215，中心经度 105.8214°E）：`EPSG:4544`、`E=577465.85`、`N=3469029.82`。
 
 ## 4. 成果文件布局（重要）
 
@@ -61,6 +70,7 @@ WebODM 原生 ODM 成果**不在 `assets/` 根目录**，而在子目录（`Task
 | `CGCS2000_EXPORT_DIR` | `WO_CGCS2000_EXPORT_DIR` | 便携包内 `cgcs2000_export/` |
 | `CGCS2000_EXPORT_BAND` | `WO_CGCS2000_EXPORT_BAND` | `3` |
 | `CGCS2000_EXPORT_ZONE` | `WO_CGCS2000_EXPORT_ZONE` | `auto` |
+| `CGCS2000_EXPORT_EASTING` | `WO_CGCS2000_EXPORT_EASTING` | `cm`（不带带号）/ `zone` |
 | `CGCS2000_EXPORT_RESAMPLE` | `WO_CGCS2000_EXPORT_RESAMPLE` | `bilinear` |
 | `CGCS2000_EXPORT_FORCE` | `WO_CGCS2000_EXPORT_FORCE` | `NO` |
 | `CGCS2000_GDALWARP` | `WO_CGCS2000_GDALWARP` | 自动探测 |
@@ -75,11 +85,17 @@ WebODM 原生 ODM 成果**不在 `assets/` 根目录**，而在子目录（`Task
 正确做法是写 `<pkg>/data/cgcs2000.config.json`：
 
 ```json
-{ "export_dir": "D:/1.高清影像备份/航飞影像" }
+{
+  "export_dir": "D:/1.高清影像备份/航飞影像",
+  "band": 3,
+  "zone": "auto",
+  "easting": "cm",
+  "resample": "bilinear"
+}
 ```
 
 `webodm/settings.py` 在环境变量为空时会读这个文件。优先级：
-`WO_CGCS2000_EXPORT_DIR` 环境变量 > `data/cgcs2000.config.json` > 包内默认。
+环境变量 > `data/cgcs2000.config.json` > 内置默认（band=3 / zone=auto / easting=cm）。
 `data/` 目录不参与代码替换，换机器、覆盖 `webodm/` 都不受影响。改完需重启 WebODM。
 
 ### 垂直金字塔（DOM）
@@ -113,7 +129,8 @@ bat 已封装 PROJ/GDAL 环境消毒，并调用管理命令：
 
 ```
 python manage.py export_cgcs2000 [--out DIR] [--media DIR] [--band 3|6]
-                                [--zone auto|N] [--resample METHOD]
+                                [--zone auto|N] [--easting cm|zone]
+                                [--resample METHOD]
                                 [--force] [--project ID] [--task ID]
 ```
 
@@ -134,3 +151,12 @@ python manage.py export_cgcs2000 [--out DIR] [--media DIR] [--band 3|6]
 - 任务完成 hook 异步产出 UI 名称层级，两个 tif 转换、dtm 缺失跳过
 - 真实项目成果（UTM 48N，约 13–26 MB/文件）补导结果 `converted: 3`，输出 `EPSG:4523`、东坐标 `35562208.76`、北坐标约 `3236922`，WKT 含 `AUTHORITY["EPSG","4523"]`
 - 测试产物在项目文件夹内 `_test_cgcs2000/`，已被 `.gitignore` 排除
+
+## 9. 2026-12-08 口径更正（带号 → 不带带号）
+
+- 客户实际用图要求**不带带号**的 3 度带投影，原实现用的是带号前缀版（4523），东坐标多了 `35000000`。
+- 修改：`epsg_for_zone()` 增加 `easting` 参数，默认 `cm`；settings 增加 `CGCS2000_EXPORT_EASTING`；
+  配置文件支持 `easting`；管理命令增加 `--easting`；`metadata.json` / `export_report.json` 记录 `easting_mode`。
+- 重导：`manage.py export_cgcs2000 --force --easting cm` 覆盖全部历史成果（先删旧 `.ovr`/`.aux.xml`）。
+- 导出对话框（单任务下载）新增两个自动选项：`cgcs2000-3deg-cm` / `cgcs2000-3deg-zone`，
+  由后端 `auto_epsg_for_raster()` 按影像中心经线解析。

@@ -230,7 +230,9 @@ export default class ExportAssetPanel extends React.Component {
     if (epsg == projEPSG) title = projSrsName;
     else if (epsg == "" && projWKT) title = projWKT;
 
-    // CGCS2000 3°带（中央经线版，带号 25-45 ↔ EPSG 4534-4554）：EPSG = 4509 + 带号，中央经线 = 带号 × 3
+    // CGCS2000 3°带：带号 25-45 ↔ 中央经线 75E-135E
+    //  - 自动：按影像中心经线判定带号，后端解析伪 EPSG
+    //  - 固定：中央经线版 EPSG = 4509 + 带号（4534-4554，不带带号）
     const cgcsZones = [];
     for (let z = 25; z <= 45; z++) cgcsZones.push({epsg: 4509 + z, cm: z * 3});
 
@@ -243,7 +245,11 @@ export default class ExportAssetPanel extends React.Component {
         <option value="3857">{_("Web Mercator")} (EPSG:3857)</option>
         <optgroup label="CGCS2000 (China)">
           <option value="4490">CGCS2000 经纬度 (EPSG:4490)</option>
-          <optgroup label="CGCS2000 3°带（中央经线）">
+          <optgroup label="CGCS2000 3°带自动投影（按影像中心经线）">
+            <option value="cgcs2000-3deg-cm">CGCS2000 3°带 自动 - 中央经线（不带带号）</option>
+            <option value="cgcs2000-3deg-zone">CGCS2000 3°带 自动 - 带号（Zone 前缀）</option>
+          </optgroup>
+          <optgroup label="CGCS2000 3°带（固定中央经线，不带带号）">
             {cgcsZones.map(z => <option key={z.epsg} value={String(z.epsg)}>CGCS2000 {z.cm}°E (EPSG:{z.epsg})</option>)}
           </optgroup>
         </optgroup>

@@ -6,8 +6,9 @@ from app.cgcs2000_export import export_package
 
 
 class Command(BaseCommand):
-    help = ("Export task GeoTIFF assets (orthophoto/dsm/dtm) to zone-prefixed "
-            "CGCS2000 Gauss-Kruger, keeping the project/task name hierarchy.")
+    help = ("Export task GeoTIFF assets (orthophoto/dsm/dtm) to CGCS2000 "
+            "Gauss-Kruger, keeping the project/task name hierarchy. "
+            "easting=cm (default) has no zone prefix; easting=zone prefixes it.")
 
     def add_arguments(self, parser):
         parser.add_argument("--out", default="",
@@ -18,6 +19,9 @@ class Command(BaseCommand):
                             help="3- or 6-degree zone (default: settings value, 3)")
         parser.add_argument("--zone", default="",
                             help="'auto' or a fixed zone number")
+        parser.add_argument("--easting", default="", choices=("cm", "zone"),
+                            help="cm = 不带带号（默认，EPSG 4534..4554）；"
+                                 "zone = 带号前缀（EPSG 4513..4533）")
         parser.add_argument("--resample", default="",
                             help="gdalwarp resampling method (default: bilinear)")
         parser.add_argument("--force", action="store_true", default=False,
@@ -35,6 +39,7 @@ class Command(BaseCommand):
 
         band = options["band"] or int(getattr(settings, "CGCS2000_EXPORT_BAND", 3))
         zone = options["zone"] or getattr(settings, "CGCS2000_EXPORT_ZONE", "auto")
+        easting = options["easting"] or getattr(settings, "CGCS2000_EXPORT_EASTING", "cm")
         resample = options["resample"] or getattr(settings, "CGCS2000_EXPORT_RESAMPLE", "bilinear")
         force = options["force"] or bool(getattr(settings, "CGCS2000_EXPORT_FORCE", False))
         gdalwarp = getattr(settings, "CGCS2000_GDALWARP", "")
@@ -54,9 +59,10 @@ class Command(BaseCommand):
             media_root, out_root, name_lookup=lookup, band=band, zone=zone,
             resample=resample, force=force, gdalwarp=gdalwarp or None,
             project_filter=options["project"] or None,
-            task_filter=options["task"] or None)
+            task_filter=options["task"] or None, easting=easting)
 
         if report.get("error"):
             raise CommandError(report["error"])
         self.stdout.write(self.style.SUCCESS(
-            "CGCS2000 export done -> %s | %s" % (out_root, report.get("summary", {}))))
+            "CGCS2000 export done -> %s | band=%s easting=%s | %s" %
+            (out_root, band, easting, report.get("summary", {}))))
