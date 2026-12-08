@@ -184,6 +184,26 @@ def get_footer(context):
            footer + \
             "</footer>"
 
+# Fallbacks mirror the Theme model defaults (app/models/theme.py). Returning a
+# sane color here matters: the theme CSS is cached as a template fragment, so a
+# transient database failure used to bake #0000FF into the cache and turn the
+# whole site blue until the cache was manually cleared.
+_THEME_DEFAULTS = {
+    'primary': '#2c3e50',
+    'secondary': '#ffffff',
+    'tertiary': '#3498db',
+    'button_primary': '#2c3e50',
+    'button_default': '#95a5a6',
+    'button_danger': '#e74c3c',
+    'header_background': '#3498db',
+    'header_primary': '#ffffff',
+    'border': '#e7e7e7',
+    'highlight': '#f7f7f7',
+    'dialog_warning': '#f39c12',
+    'failed': '#ffcbcb',
+    'success': '#cbffcd',
+}
+
 @register.simple_tag(takes_context=True)
 def theme(context, color):
     """Return a theme color from the currently selected theme"""
@@ -191,7 +211,7 @@ def theme(context, color):
         return getattr(context['SETTINGS'].theme, color)
     except Exception as e:
         logger.warning("Cannot load configuration from theme(): " + str(e))
-        return "#0000FF" # dah buh dih ah buh daa..
+        return _THEME_DEFAULTS.get(color, '#2c3e50')
 
 @register.simple_tag
 def complementary(hexcolor):
