@@ -1,0 +1,31 @@
+attrs==26.1.0
+celery==5.6.3
+Django==5.2.18
+django-colorfield==0.14.0
+django-cors-headers==4.9.0
+django-filter==26.2
+django-guardian==3.5.2
+django-imagekit==6.1.1
+django-redis==7.0.0
+djangorestframework==3.18.3
+djangorestframework-guardian==0.4.0
+dnspython==2.9.1
+drf-nested-routers==0.95.3
+drf-yasg==1.21.18
+geodeep==0.9.13
+gunicorn==26.2.0
+numexpr==2.14.2
+numpy==2.5.4
+pillow==13.0.0
+psycopg[binary]==3.3.6
+PyJWT==2.15.1
+pyodx==1.5.14
+pyproj==3.8.0
+rasterio==1.5.2
+redis==8.1.0
+requests>=2.21.0
+scipy==1.18.1
+zipstream-ng==1.9.3
+whitenoise==6.12.0 ; sys_platform == "win32"
+waitress==3.0.2 ; sys_platform == "win32"
+eventlet==0.41.3 ; sys_platform == "win32"
