@@ -108,3 +108,5 @@ package-lock.json
 
 # 本机导出路径配置，不入库（模板见 docs/CGCS2000_EXPORT.md）
 data/cgcs2000.config.json
+
+app/static/app/js/vendor/webxr-input-profiles
