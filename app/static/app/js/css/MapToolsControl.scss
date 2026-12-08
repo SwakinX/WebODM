@@ -1,13 +1,30 @@
 // Buttons of the photo-removal and split-by-frame tools (see MapToolsControl.jsx).
-// Same bar and spacing as the crop button next to it; the badge shows how many
-// frames have been drawn.
-.map-tools{
-  i{
-    font-size: 1.3em;
-    margin-top: 7px;
+// A single horizontal row placed to the right of the zoom bar; offset and gap are
+// set inline in onAdd. A vertical stack ran off the bottom edge when the map was
+// not fullscreen.
+.map-tools.map-tools-row{
+  display: flex;
+  flex-direction: row;
+  border-radius: 4px;
+
+  > a.leaflet-bar-part{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-bottom: 0;
+    border-right: 1px solid #ccc;
+
+    &:last-child{
+      border-right: 0;
+    }
   }
 
-  position: relative;
+  i{
+    font-size: 1.15em;
+    margin-top: 0;
+  }
 
   a.has-items{
     position: relative;
@@ -16,7 +33,7 @@
   .map-tools-badge{
     position: absolute;
     right: -4px;
-    bottom: 0;
+    top: 0;
     padding: 0 4px;
     border-radius: 7px;
     background: #e74c3c;

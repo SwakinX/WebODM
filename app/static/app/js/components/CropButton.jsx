@@ -228,6 +228,30 @@ class CropButton extends React.Component {
         this.toggleCrop();
     }
 
+    // 程序化设置多边形：按相机位置自动生成重建区域时走这里，等同于用户手画完成后确认
+    setPolygonByLatLngs = (latlngs) => {
+        if (!latlngs || latlngs.length < 3) return null;
+
+        if (this.polygon){
+            this.group.removeLayer(this.polygon);
+            this.polygon = null;
+        }
+
+        this.polygon = L.polygon(latlngs, {
+            clickable: true,
+            weight: 3,
+            opacity: 0.9,
+            color: this.props.color,
+            fillColor: this.props.color,
+            fillOpacity: 0.2,
+            className: "crop" + (this.props.pulse ? " pulse" : "")
+        }).addTo(this.group);
+
+        this.props.onPolygonCreated(this.polygon);
+        this.props.onPolygonChange(this.getCropPolygon());
+        return this.polygon;
+    }
+
     getCropPolygon = () => {
         if (!this.polygon) return null;
         return this.polygon.toGeoJSON(14);
@@ -360,6 +384,12 @@ export default L.Control.extend({
 
     getCropPolygon: function(){
         return this._btn.getCropPolygon();
+    },
+
+    // Put a polygon on the map without any drawing gesture (used when the area is
+    // derived from photo GPS). Returns the Leaflet polygon so callers can zoom to it.
+    setPolygonByLatLngs: function(latlngs){
+        return this._btn.setPolygonByLatLngs(latlngs);
     },
 
     // Start / stop drawing from the outside. "Split by frame" uses it to keep drawing

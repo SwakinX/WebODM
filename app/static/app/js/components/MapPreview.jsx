@@ -75,6 +75,7 @@ class MapPreview extends React.Component {
         selectedCount: 0,
         splitMode: false,         // 按框分任务：正在画范围
         splitCount: 0,
+        autoBoundaryBusy: false,  // 正在按相机位置计算重建区域
         notice: ""
     };
 
@@ -95,6 +96,7 @@ class MapPreview extends React.Component {
 
     this.splitPolys = [];               // {id, name, latlngs, layer}
     this.splitSeq = 0;
+    this.autoBoundaryBuffer = 2.0;      // metres added around the outermost camera positions
     this.splitGroup = null;
     this.splitBuffer = DEFAULT_SPLIT_BUFFER;
     this.frameDrawn = false;            // 刚画完一个范围：工具随后的自动退出不算用户要停
@@ -483,12 +485,77 @@ _('Example:'),
     this.tools.update({
       canRemove: !!this.props.onRemoveFiles,
       canSplit: this.canSplit(),
+      canAutoBoundary: this.autoBoundaryPoints().length >= 3,
+      autoBoundaryBusy: this.state.autoBoundaryBusy,
       selectMode: this.state.selectMode,
       splitMode: this.state.splitMode,
       splitCount: this.state.splitCount,
       onToggleSelect: this.toggleSelectMode,
       onToggleSplit: this.toggleSplitMode,
-      onRemoveTilted: this.removeTiltedButton
+      onRemoveTilted: this.removeTiltedButton,
+      onAutoBoundary: this.autoBoundary
+    });
+  }
+
+  /* ---------- 按相机位置生成重建区域 ---------- */
+
+  // 已选照片的 EXIF GPS（解算前的位置）。没有 GPS 的照片无法参与。
+  autoBoundaryPoints = () => {
+    const pts = [];
+    (this.exifData || []).forEach(e => {
+      if (e && e.gps && e.gps.latitude != null && e.gps.longitude != null){
+        pts.push([e.gps.longitude, e.gps.latitude]);
+      }
+    });
+    return pts;
+  }
+
+  autoBoundary = () => {
+    if (this.state.autoBoundaryBusy) return;
+
+    const points = this.autoBoundaryPoints();
+    if (points.length < 3){
+      alert(_("Need at least 3 photos with GPS to derive the reconstruction area."));
+      return;
+    }
+
+    if (this.getCropPolygon() && !confirm(_("A reconstruction area is already set. Replace it with the one derived from the photos?"))){
+      return;
+    }
+
+    this.setState({autoBoundaryBusy: true});
+
+    $.ajax({
+      url: "/api/boundary/concave-hull/",
+      method: "POST",
+      contentType: "application/json",
+      dataType: "json",
+      data: JSON.stringify({points: points, buffer: this.autoBoundaryBuffer || 2.0})
+    }).done(res => {
+      const ring = res && res.features && res.features[0] && res.features[0].geometry
+        ? res.features[0].geometry.coordinates[0] : null;
+
+      if (!ring || ring.length < 4){
+        this.setState({autoBoundaryBusy: false});
+        alert(_("Could not derive a reconstruction area from these photos."));
+        return;
+      }
+
+      const latlngs = ring.map(c => [c[1], c[0]]);
+      const polygon = this.cropButton.setPolygonByLatLngs(latlngs);
+
+      try {
+        if (polygon) this.map.fitBounds(polygon.getBounds(), {padding: [30, 30]});
+      } catch(e){}
+
+      this.setState({autoBoundaryBusy: false});
+    }).fail(xhr => {
+      let msg = _("Request failed");
+      try {
+        if (xhr && xhr.responseJSON && xhr.responseJSON.error) msg = xhr.responseJSON.error;
+      } catch(e){}
+      this.setState({autoBoundaryBusy: false});
+      alert(_("Could not derive a reconstruction area: ") + msg);
     });
   }
 
