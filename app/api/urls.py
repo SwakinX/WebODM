@@ -17,6 +17,7 @@ from .jwt import obtain_jwt_token, refresh_jwt_token
 from .tiler import TileJson, Bounds, Metadata, Tiles, Export
 from .potree import Scene, CameraView
 from .workers import CheckTask, GetTaskResult, CancelTask
+from .boundary import ConcaveHullView
 from .users import UsersList, UsersProfile
 from .groups import GroupsList
 from .externalauth import ExternalTokenAuth
@@ -37,6 +38,7 @@ admin_router.register(r'admin/profiles', AdminProfileViewSet, basename='admin-pr
 
 urlpatterns = [
     re_path(r'processingnodes/options/$', ProcessingNodeOptionsView.as_view()),
+    re_path(r'boundary/concave-hull/$', ConcaveHullView.as_view()),
 
     re_path(r'^', include(router.urls)),
     re_path(r'^', include(tasks_router.urls)),
